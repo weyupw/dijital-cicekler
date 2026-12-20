@@ -8,6 +8,7 @@
 /* ================= BURAYI DÜZENLE ================= */
 const MESAJ = "Seni seviyorum";                    // Ana mesaj
 const ALT   = "Bu gül, sadece senin için açtı.";   // Küçük alt yazı
+const SARKI = "60rLYaz9Q1w";                        // Arkada çalacak şarkı (YouTube video kimliği): JMSN – Love Me
 /* ================================================== */
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -55,6 +56,7 @@ const ALT   = "Bu gül, sadece senin için açtı.";   // Küçük alt yazı
     text-shadow:0 0 24px rgba(255,77,109,.8)}
   #sub{margin-top:8px;font-style:italic;font-size:clamp(16px,2.4vw,22px);opacity:.75}
   #sig{margin-top:10px;font-style:italic;font-size:clamp(18px,2.8vw,26px);color:#fff;opacity:.9;text-shadow:0 0 14px rgba(255,77,109,.6)}
+  #yt,#yt iframe{position:fixed;left:-10px;top:-10px;width:2px;height:2px;opacity:0;pointer-events:none;border:0}
   .line{width:120px;height:1px;margin:14px auto;background:linear-gradient(90deg,transparent,var(--rose),transparent)}
   #hint{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;padding:10px 18px;
     border-radius:30px;background:rgba(0,0,0,.5);border:1px solid rgba(255,214,222,.25);font-size:16px;
@@ -64,6 +66,7 @@ const ALT   = "Bu gül, sadece senin için açtı.";   // Küçük alt yazı
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="yt"></div>
 <pre id="code"></pre>
 <div id="hint">☝️ Parmağınla çevir · iki parmakla yakınlaştır, yazıları oku</div>
 <div id="footer"><div class="line"></div><div id="msg"></div><div id="sub"></div><div id="sig"></div></div>
@@ -482,6 +485,26 @@ function typeCode(done) {
 }
 
 /* ======================= Kilit ======================= */
+/* ======================= Arkada çalan şarkı ======================= */
+// Görünmeyen YouTube oynatıcısı sayfa açılınca hazırlanır; "Mesajı aç"a basınca çalar.
+let yt = null, ytReady = false, ytWant = false, ytError = null;
+window.onYouTubeIframeAPIReady = () => {
+  yt = new YT.Player('yt', {
+    videoId: SARKI, width: 2, height: 2,
+    playerVars: {autoplay: 0, controls: 0, playsinline: 1, loop: 1, playlist: SARKI, rel: 0, disablekb: 1},
+    events: {
+      onReady: () => { ytReady = true; if (ytWant) startMusic(); },
+      onError: e => { ytError = e.data; }
+    }
+  });
+};
+(() => { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
+function startMusic() {
+  ytWant = true;
+  if (!ytReady) return;
+  try { yt.unMute(); yt.setVolume(70); yt.playVideo(); } catch (e) {}
+}
+
 // Şifre yok: yazılan isim, mesajın altına imza olarak çıkar
 function unlock() {
   const pw = document.getElementById('pw'), err = document.getElementById('err'), card = document.getElementById('card');
@@ -490,6 +513,7 @@ function unlock() {
     err.style.opacity = 1; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); pw.focus(); return;
   }
   document.getElementById('sig').textContent = '— ' + name;
+  startMusic();                       // dokunma anında başlat (telefonlar ancak böyle izin verir)
   document.getElementById('lock').classList.add('gone');
   document.getElementById('msg').textContent = MESAJ;
   document.getElementById('sub').textContent = ALT;
