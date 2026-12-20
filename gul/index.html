@@ -140,7 +140,7 @@ const controls = new THREE.OrbitControls(camera, renderer.domElement);
 controls.target.set(0, -.2, 0);
 controls.enableDamping = true; controls.dampingFactor = .08;
 controls.enablePan = false; controls.minDistance = .6; controls.maxDistance = 10;
-controls.autoRotate = true; controls.autoRotateSpeed = .7;
+controls.autoRotate = false; controls.autoRotateSpeed = .7;
 controls.enabled = false;
 
 scene.add(new THREE.AmbientLight(0x3a0a12, 1.1));
@@ -172,10 +172,15 @@ function textTexture(bg, color, fontPx) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return {t, n};
 }
-const RED = textTexture('#160105', b => `rgb(${255 * b | 0},${(18 + 26 * b) | 0},${(32 + 26 * b) | 0})`, 24);
+// Renk: varsayılan kırmızı; linkin sonuna ?renk=pembe yazılırsa pembe
+const PEMBE = /renk=pembe/i.test(location.search);
+const PETAL_COL = PEMBE ? '#ff4f9a' : '#ff3352';
+const RED = PEMBE
+  ? textTexture('#1a0512', b => `rgb(${255 * b | 0},${(70 + 70 * b) | 0},${(140 + 60 * b) | 0})`, 24)
+  : textTexture('#160105', b => `rgb(${255 * b | 0},${(18 + 26 * b) | 0},${(32 + 26 * b) | 0})`, 24);
 const GREEN = textTexture('#020803', b => `rgb(${(30 + 40 * b) | 0},${(110 + 110 * b) | 0},${(45 + 40 * b) | 0})`, 24);
 
-const petalMat = new THREE.MeshStandardMaterial({map: RED.t, emissiveMap: RED.t, emissive: new THREE.Color(0xff2040),
+const petalMat = new THREE.MeshStandardMaterial({map: RED.t, emissiveMap: RED.t, emissive: new THREE.Color(PEMBE ? 0xff4f9a : 0xff2040),
   emissiveIntensity: .8, roughness: .9, metalness: 0, side: THREE.DoubleSide});
 const greenMat = new THREE.MeshStandardMaterial({map: GREEN.t, emissiveMap: GREEN.t, emissive: new THREE.Color(0x0c3a14),
   emissiveIntensity: .5, roughness: .7, side: THREE.DoubleSide});
@@ -199,14 +204,21 @@ function gridGeo(S, uv0, uvS) {
 
 /* ---- Gül: altın açıyla dizilmiş yapraklar ---- */
 const rose = new THREE.Group(); scene.add(rose);
+// Her parça (yaprak, sap, yaprakçık) yazılar gelince sırayla belirir
+const parts = [];
+function addPart(mesh, t0) {
+  mesh.material = mesh.material.clone();
+  mesh.material.transparent = true; mesh.material.opacity = 0; mesh.visible = false;
+  parts.push({mesh, t0}); rose.add(mesh);
+  return mesh;
+}
 const N = 44, GA = 2.39996, PS = 26, UVS = .62;
 const petals = [];
 for (let i = 0; i < N; i++) {
   const t = i / (N - 1);   // 0: iç, 1: dış
   const geo = gridGeo(PS, [Math.random() * (1 - UVS), Math.random() * (1 - UVS)], UVS);
-  const m = new THREE.Mesh(geo, petalMat);
-  rose.add(m);
-  petals.push({geo, t, phase: i * GA, target: .22 + .78 * Math.pow(t, .9), open: 0});
+  const m = addPart(new THREE.Mesh(geo, petalMat), .9 + Math.random() * 2.1);
+  petals.push({geo, mesh: m, t, phase: i * GA, target: .22 + .78 * Math.pow(t, .9), delay: (1 - t) * .55, open: 0});
 }
 // Her yaprağın orta çizgisi: tabanda yuvarlak çanak, ortada içbükey, uçta dışa kıvrık
 const CM = 64, CR = new Float32Array(CM + 1), CY = new Float32Array(CM + 1);
@@ -214,9 +226,10 @@ function shapePetal(p) {
   const t = p.t, o = p.open, pos = p.geo.attributes.position;
   const L = .5 + .78 * t;                                   // yaprak boyu
   const half = 1.3 - .42 * t;                               // açısal yarı genişlik (iç yapraklar sarılır)
-  const thB = (.25 + .85 * t) * (.35 + .65 * o);            // tabanda dışa açı (yuvarlak dip)
-  const th0 = (.02 + .42 * Math.pow(t, 1.2)) * o;           // gövde eğimi
-  const thC = (.12 + 1.05 * t) * o;                         // uçtaki kıvrılma
+  // o = 0: kapalı lale (yuvarlak çanak, uçlar içe), o = 1: açık gül
+  const thB = (.3 + .8 * t) * (1 - o) + (.25 + .85 * t) * o;   // tabanda dışa açı (yuvarlak dip)
+  const th0 = (.02 + .42 * Math.pow(t, 1.2)) * o;              // gövde eğimi
+  const thC = -.35 * t * (1 - o) + (.12 + 1.05 * t) * o;       // uç: lalede içe, gülde dışa kıvrık
   let r = .035 + .13 * t, y = -.05 - .14 * t;
   CR[0] = r; CY[0] = y;
   for (let m = 1; m <= CM; m++) {                           // orta çizgiyi adım adım çiz
@@ -264,18 +277,18 @@ for (let s = 0; s < 6; s++) {                               // çanak yapraklar
   const a = s / 6 * Math.PI * 2 + .3;
   const dir = new THREE.Vector3(Math.cos(a), -.55, Math.sin(a)).normalize();
   const side = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
-  rose.add(leafMesh(new THREE.Vector3(0, -.12, 0), dir, side, .55, .09, .05, greenMat));
+  addPart(leafMesh(new THREE.Vector3(0, -.12, 0), dir, side, .55, .09, .05, greenMat), .6 + Math.random() * .5);
 }
 const stemCurve = new THREE.CatmullRomCurve3([
   new THREE.Vector3(0, -.1, 0), new THREE.Vector3(.04, -1, .03), new THREE.Vector3(-.06, -2.2, -.02), new THREE.Vector3(.08, -3.6, .05)]);
 const stem = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 80, .045, 10, false), greenMat);
 stem.geometry.attributes.uv.array.forEach((_, i, a) => { a[i] *= i % 2 ? 1 : 8; });
-rose.add(stem);
+addPart(stem, .25);
 [[.38, 1], [.6, -1]].forEach(([t, sd]) => {
   const b = stemCurve.getPoint(t), a = sd > 0 ? .4 : 3.4;
   const dir = new THREE.Vector3(Math.cos(a), .45, Math.sin(a)).normalize();
   const side = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
-  rose.add(leafMesh(b, dir, side, .95, .26, .22, greenMat));
+  addPart(leafMesh(b, dir, side, .95, .26, .22, greenMat), .45 + Math.random() * .4);
 });
 
 /* ---- Toplam "seni seviyorum" sayısı (yapraklarda gerçekten yazan) ---- */
@@ -283,65 +296,103 @@ const TOTAL = Math.round(RED.n * UVS * UVS * N + GREEN.n * .3 * .55 * 8);
 
 /* ======================= Ekrana uçuşan yazılar ======================= */
 const fx = document.getElementById('fx'), fc = fx.getContext('2d');
-let W = 0, H = 0;
+let W = 0, H = 0, CAMR = 5;
 function resize() {
   W = innerWidth; H = innerHeight;
   renderer.setSize(W, H, false);
   camera.aspect = W / H;
-  camera.position.setLength(W < 600 ? 5.6 : 4.6 * Math.max(1, 1.15 * 0.75 / (W / H)));
+  CAMR = W < 600 ? 5.6 : 4.6 * Math.max(1, 1.15 * 0.75 / (W / H));
+  camera.position.sub(controls.target).setLength(CAMR).add(controls.target);
   camera.updateProjectionMatrix();
   const d = Math.min(devicePixelRatio || 1, 2);
   fx.width = W * d; fx.height = H * d; fc.setTransform(d, 0, 0, d, 0, 0);
 }
 addEventListener('resize', resize); resize();
-const streaks = [];
-function spawnStreak(cx, cy) {
-  const e = Math.random() * 4 | 0, R = Math.random();
-  const x = e === 0 ? -40 : e === 1 ? W + 40 : R * W, y = e === 2 ? -20 : e === 3 ? H + 20 : R * H;
-  streaks.push({x, y, tx: cx + (Math.random() - .5) * 140, ty: cy + (Math.random() - .5) * 140,
-    s: PHR[Math.random() * PHR.length | 0], a: 0, v: .025 + Math.random() * .03, f: 10 + Math.random() * 5});
+/* ---- Uçarak gelen yazı çizgileri: her biri gülün gerçek bir noktasına konar ---- */
+const streaks = [], tmp = new THREE.Vector3();
+function spawnStreak(T) {
+  let q = null;
+  for (let k = 0; k < 6; k++) { q = parts[Math.random() * parts.length | 0]; if (q.t0 > T - .2 && q.t0 < T + 1.1) break; }
+  const pos = q.mesh.geometry.attributes.position;
+  tmp.fromBufferAttribute(pos, Math.random() * pos.count | 0).project(camera);
+  if (Math.abs(tmp.z) > 1) return;
+  const tx = (tmp.x * .5 + .5) * W, ty = (-tmp.y * .5 + .5) * H, L = Math.random() < .5;
+  streaks.push({x0: L ? -60 - Math.random() * 260 : W + 60 + Math.random() * 260, y0: ty + (Math.random() - .5) * 90,
+    tx, ty, t0: T, d: .55 + Math.random() * .55, s: PHR[Math.random() * PHR.length | 0],
+    g: q.mesh.material.map === GREEN.t});
 }
 
 /* ======================= Zaman çizelgesi ======================= */
-let start = null, done = false;
-const ease = x => { x = Math.min(Math.max(x, 0), 1); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
-rose.scale.setScalar(.001);
+// 0–3.2 sn: yazılar gelir, şekil oluşur · 3.2–4.4: kapalı lale · 4.4–6: bir anda gül olarak açılır
+const T_FORM = 3.3, T_BLOOM = 4.4, BLOOM_D = 1.5, T_END = T_BLOOM + BLOOM_D + .6;
+let start = null, done = false, introDone = false;
+const clamp = x => Math.min(Math.max(x, 0), 1);
+const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const easeBack = x => { x = clamp(x); const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 const cn = document.getElementById('cn');
-const center = new THREE.Vector3();
+const center = new THREE.Vector3(), sph = new THREE.Spherical();
+const MOBILE = innerWidth < 600, PER_FRAME = MOBILE ? 9 : 16;
 
 function loop(now) {
   requestAnimationFrame(loop);
   if (start !== null) {
     const T = (now - start) / 1000;
-    rose.scale.setScalar(.25 + .75 * ease(T / 2.4));          // gül büyür
-    if (!done) {                                              // yapraklar dıştan içe açılır
+    // kamera: önce yandan (lale), açılırken yukarıdan (gül)
+    if (!introDone) {
+      const e = ease((T - T_BLOOM + .2) / 1.9);
+      sph.set(CAMR, 1.38 - .55 * e, .15 * T + .9 * ease(T / T_END));
+      camera.position.setFromSpherical(sph).add(controls.target);
+      camera.lookAt(controls.target);
+      if (T > T_END) { introDone = true; controls.enabled = true; controls.autoRotate = true; }
+    }
+    // parçalar yazılar geldikçe belirir
+    for (const q of parts) {
+      const mt = q.mesh.material;
+      if (!mt.transparent) continue;
+      const a = clamp((T - q.t0) / .55);
+      if (a > 0) q.mesh.visible = true;
+      mt.opacity = a;
+      if (a >= 1) { mt.transparent = false; mt.needsUpdate = true; }
+    }
+    // açılış: dış yapraklar önce, "pat" diye
+    if (!done) {
       let all = true;
       for (const p of petals) {
-        const k = ease((T - .6 - (1 - p.t) * 2.2) / 2.6);
-        const o = p.target * k;
+        const x = (T - T_BLOOM - p.delay) / BLOOM_D, o = p.target * easeBack(x);
         if (Math.abs(o - p.open) > 1e-4) { p.open = o; shapePetal(p); }
-        if (k < 1) all = false;
+        if (x < 1) all = false;
       }
       if (all) done = true;
     }
-    cn.textContent = Math.round(TOTAL * ease(T / 6)).toLocaleString('tr-TR');
-    fc.clearRect(0, 0, W, H);                                 // uçuşan yazılar
-    center.set(0, .2, 0).project(camera);
-    const cx = (center.x * .5 + .5) * W, cy = (-center.y * .5 + .5) * H;
-    if (T < 4) for (let i = 0; i < 9; i++) spawnStreak(cx, cy);
+    const glow = Math.exp(-Math.pow((T - T_BLOOM - .35) / .45, 2));   // açılma anında parlama
+    for (const p of petals) p.mesh.material.emissiveIntensity = .8 + 1.1 * glow;
+    cn.textContent = Math.round(TOTAL * ease(T / (T_BLOOM + BLOOM_D))).toLocaleString('tr-TR');
+
+    // ekrana uçuşan yazılar
+    fc.clearRect(0, 0, W, H);
+    if (T < T_FORM) for (let i = 0; i < PER_FRAME; i++) spawnStreak(T);
+    fc.font = '600 11px system-ui,"Segoe UI",sans-serif';
     for (let i = streaks.length - 1; i >= 0; i--) {
-      const s = streaks[i];
-      s.x += (s.tx - s.x) * s.v; s.y += (s.ty - s.y) * s.v;
-      const d = Math.hypot(s.tx - s.x, s.ty - s.y);
-      s.a = Math.min(1, s.a + .06) * Math.min(1, d / 60);
-      fc.globalAlpha = s.a * .85; fc.fillStyle = '#ff3550';
-      fc.font = `600 ${s.f}px system-ui,"Segoe UI",sans-serif`;
-      fc.fillText(s.s, s.x, s.y);
-      if (d < 4) streaks.splice(i, 1);
+      const s = streaks[i], k = (T - s.t0) / s.d;
+      if (k >= 1.25) { streaks.splice(i, 1); continue; }
+      const e = 1 - Math.pow(1 - Math.min(k, 1), 3);
+      const x = s.x0 + (s.tx - s.x0) * e, y = s.y0 + (s.ty - s.y0) * e;
+      const a = k < 1 ? Math.min(1, k * 4) : 1 - (k - 1) / .25;
+      const len = (1 - e) * 280 + 6, right = s.tx > s.x0;
+      fc.fillStyle = s.g ? '#55d673' : PETAL_COL;
+      fc.globalAlpha = a * .3; fc.fillRect(right ? x - len : x, y - .6, len, 1.2);   // hız izi
+      fc.globalAlpha = a * .9; fc.fillText(s.s, x, y + 4);
+    }
+    if (glow > .02) {                                          // açılma ışığı
+      center.set(0, .35, 0).project(camera);
+      const cx = (center.x * .5 + .5) * W, cy = (-center.y * .5 + .5) * H, R = Math.min(W, H) * .55;
+      const gr = fc.createRadialGradient(cx, cy, 0, cx, cy, R);
+      gr.addColorStop(0, 'rgba(255,90,110,.55)'); gr.addColorStop(1, 'rgba(255,40,70,0)');
+      fc.globalAlpha = glow; fc.fillStyle = gr; fc.fillRect(0, 0, W, H);
     }
     fc.globalAlpha = 1;
   }
-  controls.update();
+  if (introDone) controls.update();
   renderer.render(scene, camera);
 }
 requestAnimationFrame(loop);
@@ -395,7 +446,6 @@ function unlock() {
   document.getElementById('msg').textContent = MESAJ;
   document.getElementById('sub').textContent = ALT;
   document.getElementById('count').classList.add('on');
-  controls.enabled = true;
   start = performance.now();
   typeCode(() => {
     document.getElementById('footer').classList.add('on');
@@ -407,7 +457,7 @@ function unlock() {
 renderer.domElement.addEventListener('pointerdown', () => document.getElementById('hint').classList.remove('on'));
 document.getElementById('go').onclick = unlock;
 document.getElementById('pw').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
-window.__gul = {camera, controls, petals, TOTAL, unlock};
+window.__gul = {camera, controls, petals, parts, TOTAL, unlock};
 }
 </script>
 </body>
