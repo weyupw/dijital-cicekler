@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sana bir şey var 💐</title>
+<script>
+/* ================= BURAYI DÜZENLE ================= */
+const SIFRE = "Eyüp";                              // Şifre: senin adın (karşı taraf bunu girecek)
+const MESAJ = "Seni seviyorum";                    // Ana mesaj
+const ALT   = "Bu gül, sadece senin için açtı.";   // Küçük alt yazı
+/* ================================================== */
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{--rose:#ff4d6d;--soft:#ffd6de}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#040205;color:var(--soft);
+    font-family:"Cormorant Garamond",Georgia,serif}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(55% 45% at 50% 35%,rgba(110,15,45,.28),transparent 70%)}
+  canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+
+  #lock{position:fixed;inset:0;display:grid;place-items:center;z-index:5;transition:opacity 1.2s,filter 1.2s}
+  #lock.gone{opacity:0;filter:blur(12px);pointer-events:none}
+  .card{width:min(88vw,420px);padding:42px 34px 34px;border-radius:22px;text-align:center;
+    background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));
+    border:1px solid rgba(255,214,222,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1)}
+  .seal{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;font-size:28px;
+    background:radial-gradient(circle at 35% 30%,#ff7a93,#8a0f2a 70%);box-shadow:0 0 30px rgba(255,77,109,.55)}
+  .card h1{margin:0 0 6px;font-weight:300;font-size:30px;letter-spacing:.5px}
+  .card p{margin:0 0 26px;font-style:italic;opacity:.7;font-size:17px}
+  .card input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid rgba(255,214,222,.25);
+    background:rgba(0,0,0,.3);color:#fff;font:inherit;font-size:20px;text-align:center;outline:none;transition:border-color .3s,box-shadow .3s}
+  .card input:focus{border-color:var(--rose);box-shadow:0 0 0 4px rgba(255,77,109,.15)}
+  .btn{margin-top:16px;width:100%;padding:14px;border:none;border-radius:12px;cursor:pointer;font:inherit;font-size:19px;
+    letter-spacing:1px;color:#fff;background:linear-gradient(135deg,#ff4d6d,#c9184a);box-shadow:0 10px 30px rgba(201,24,74,.4)}
+  #err{height:22px;margin-top:12px;font-size:16px;color:#ff8fa3;opacity:0;transition:opacity .3s}
+  .shake{animation:shake .5s}
+  @keyframes shake{15%,55%{transform:translateX(-10px)}35%,75%{transform:translateX(10px)}}
+
+  #code{position:fixed;left:5vw;right:5vw;bottom:2vh;height:34vh;margin:0;z-index:2;pointer-events:none;overflow:hidden;
+    font:clamp(9px,1.15vw,13px)/1.5 Consolas,"Cascadia Code","Courier New",monospace;color:#cfd8e3;
+    white-space:pre-wrap;opacity:0;transition:opacity 1.5s;display:flex;flex-direction:column;justify-content:flex-end}
+  #code.on{opacity:.9}
+  #code .k{color:#ff7eb6} #code .f{color:#82aaff} #code .n{color:#f78c6c} #code .c{color:#6a737d;font-style:italic} #code .s{color:#c3e88d}
+  #code .cur{display:inline-block;width:.55em;height:1.1em;vertical-align:text-bottom;background:#ff4d6d;animation:blink .8s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  #footer{position:fixed;left:0;right:0;bottom:6vh;text-align:center;z-index:3;pointer-events:none;
+    opacity:0;transform:translateY(10px);transition:all 2s ease}
+  #footer.on{opacity:1;transform:none}
+  #msg{font-size:clamp(28px,5vw,52px);font-weight:300;letter-spacing:6px;text-transform:uppercase;color:#fff;
+    text-shadow:0 0 24px rgba(255,77,109,.8)}
+  #sub{margin-top:8px;font-style:italic;font-size:clamp(16px,2.4vw,22px);opacity:.75}
+  .line{width:120px;height:1px;margin:14px auto;background:linear-gradient(90deg,transparent,var(--rose),transparent)}
+  #hint{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;padding:10px 18px;
+    border-radius:30px;background:rgba(0,0,0,.5);border:1px solid rgba(255,214,222,.25);font-size:16px;
+    width:max-content;max-width:86vw;text-align:center;opacity:0;transition:opacity 1s;backdrop-filter:blur(6px)}
+  #hint.on{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<pre id="code"></pre>
+<div id="hint">☝️ Parmağınla çevir · iki parmakla yakınlaştır, yazıları oku</div>
+<div id="footer"><div class="line"></div><div id="msg"></div><div id="sub"></div></div>
+
+<div id="lock">
+  <div class="card" id="card">
+    <div class="seal">💐</div>
+    <h1>Sana özel bir mesaj var</h1>
+    <p>Açmak için gönderenin adını yaz</p>
+    <input id="pw" placeholder="Gönderenin adı" maxlength="40" autocomplete="off" autofocus>
+    <button class="btn" id="go">Mesajı aç</button>
+    <div id="err">Bu isim değil 💔 Tekrar dene</div>
+  </div>
+</div>
+
+<script>
+/* ======================= Kurulum ======================= */
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const pc = document.createElement('canvas'), pctx = pc.getContext('2d');
+let pimg, pb32, pzb, PX, PY, PZ, PC;
+const DPR = Math.min(devicePixelRatio || 1, 2);
+let W, H, PPU, BASE_CS, CX, CY, zb, cid, maxCells = 0;
+function layout() {
+  W = innerWidth; H = innerHeight;
+  cv.width = W * DPR; cv.height = H * DPR;
+  PPU = Math.min(H * 0.7 / 4.6, W * 0.95 / 3.1);   // ekranda 1 birim = kaç piksel
+  BASE_CS = Math.max(3, PPU / 33);                  // bir harf hücresinin boyu (küçük = daha net)
+  CX = W / 2; CY = H * 0.40;
+  pc.width = W; pc.height = H; pimg = pctx.createImageData(W, H);
+  pb32 = new Uint32Array(pimg.data.buffer); pzb = new Float32Array(W * H);
+  const need = Math.ceil(W / (BASE_CS * .5) + 2) * Math.ceil(H / (BASE_CS * .5) + 2);
+  if (need > maxCells) { maxCells = need; zb = new Float32Array(need); cid = new Int32Array(need); }
+}
+addEventListener('resize', layout); layout();
+
+const PI = Math.PI, TAU = 2 * PI;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const MOBILE = innerWidth < 700, DENS = MOBILE ? 1.25 : 1.6;
+
+/* Malzemeler: her parça kendi kelimesinden yapılır */
+// Güller: farklı dillerde "seni seviyorum" — ancak çok yakınlaştırınca okunur
+const LOVE = ['seni seviyorum', 'I love you', "je t'aime", 'te amo', 'ti amo', 'ich liebe dich', 'eu te amo',
+  'ya tebya lyublyu', 'wo ai ni', 'saranghae', 'aishiteru', 'ana behibek', 'kocham cie', 'ik hou van je',
+  's agapo', 'jag alskar dig', 'mahal kita', 'aku cinta kamu', 'te iubesc', 'volim te', 'main tumse pyar karta hoon',
+  'man doostet daram', 'ez te hez dikim', 'mi amas vin', 'seni sevirem'];
+const WORDS = [LOVE.join(' ♥ ') + ' ♥ ', LOVE.slice().reverse().join(' ♥ ') + ' ♥ ','aşk', 'yaprak', LOVE.join(' ♥ ') + ' ♥ ', 'kelebek'];  // yazı sadece kâğıtta görünür
+const M_ROSE = 0, M_LILY = 1, M_STAMEN = 2, M_LEAF = 3, M_PAPER = 4, M_FLY = 5;
+
+/* Nokta havuzu */
+const P = [];
+function add(x, y, z, nx, ny, nz, r, g, b, mat, delay, extra) {
+  // kâğıt koninin içine gömülen çiçek noktalarını at (kâğıttan sızmasınlar)
+  if (mat !== M_PAPER && !extra && y < .05 && y > TIP &&
+      Math.hypot(x, z) < RIM_R * Math.pow((y - TIP) / (0.05 - TIP), .9) * .97) return;
+  const a = rnd(0, TAU), c = Math.acos(rnd(-1, 1)), R = rnd(3.5, 7);
+  const p = {x, y, z, nx, ny, nz, r, g, b, mat, delay: delay + rnd(0, .5),
+    sx: R * Math.sin(c) * Math.cos(a), sy: R * Math.cos(c), sz: R * Math.sin(c) * Math.sin(a)};
+  if (extra) Object.assign(p, extra);
+  P.push(p);
+}
+function norm3(x, y, z) { const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l]; }
+function cross(a, b) { return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function frameOf(n) {
+  const a = Math.abs(n[1]) < .9 ? [0, 1, 0] : [1, 0, 0];
+  const e1 = norm3(...cross(a, n)), e2 = cross(n, e1);
+  return [e1, n, e2];
+}
+const loc = (f, x, y, z) => [x*f[0][0] + y*f[1][0] + z*f[2][0], x*f[0][1] + y*f[1][1] + z*f[2][1], x*f[0][2] + y*f[1][2] + z*f[2][2]];
+
+/* ---- Sargı kâğıdı (koni + dalgalı kenar + alt etek) ---- */
+const TIP = -2.45, RIM_R = 1.28;
+for (let i = 0; i < 32000 * DENS; i++) {
+  const a = rnd(0, TAU), h = Math.sqrt(Math.random());
+  const top = 0.02 + 0.16 * Math.sin(5 * a + .6) + 0.06 * Math.sin(11 * a);
+  const y = TIP + (top - TIP) * h;
+  const rr = RIM_R * Math.pow(h, .9) * (1 + .07 * Math.sin(9 * a) * Math.pow(h, 4)) + .03;
+  const fold = .82 + .18 * Math.sin(14 * a + h * 2);
+  const [nx, ny, nz] = norm3(Math.cos(a), .48, Math.sin(a));
+  add(rr * Math.cos(a), y, rr * Math.sin(a), nx, ny, nz, 232 * fold, 205 * fold, 172 * fold, M_PAPER, 0);
+}
+for (let i = 0; i < 3500 * DENS; i++) {                 // alt etek
+  const a = rnd(0, TAU), t = Math.random();
+  const rr = .12 + .55 * t * (1 + .15 * Math.sin(7 * a)), y = TIP + .55 - .5 * t;
+  const [nx, ny, nz] = norm3(Math.cos(a), -.6, Math.sin(a));
+  add(rr * Math.cos(a), y, rr * Math.sin(a), nx, ny, nz, 210, 180, 150, M_PAPER, 0);
+}
+// kurdele düğümü
+for (let i = 0; i < 1800 * DENS; i++) {
+  const a = rnd(0, TAU), y = TIP + .62 + rnd(-.05, .05), rr = .2 + .01;
+  const [nx, ny, nz] = norm3(Math.cos(a), 0, Math.sin(a));
+  add(rr * Math.cos(a), y, rr * Math.sin(a), nx, ny, nz, 200, 25, 55, M_PAPER, .3);
+}
+
+/* ---- Çiçeklerin dizileceği kubbe ---- */
+const DOME_C = [0, .3, 0], DOME_R = 1.2, NF = 19;
+const spots = [];
+for (let i = 0; i < NF; i++) {
+  const yy = 1 - (i + .5) / NF * 1.0, rr = Math.sqrt(1 - yy * yy), th = i * 2.39996 + .4;
+  const n = norm3(rr * Math.cos(th), yy, rr * Math.sin(th));
+  spots.push({c: [DOME_C[0] + DOME_R * n[0], DOME_C[1] + DOME_R * n[1] * .72, DOME_C[2] + DOME_R * n[2]], n});
+}
+
+/* ---- Gül (parametrik gül yüzeyi) ---- */
+const ROSE_COLS = [[200, 18, 45], [160, 8, 32], [225, 45, 80], [240, 140, 165], [185, 15, 40]];
+function rose(c, n, sc, col, d0) {
+  const f = frameOf(n);
+  for (let i = 0; i < 3400 * DENS; i++) {
+    const x = Math.random(), t = 4 * PI + Math.random() * 20 * PI;
+    const phi = (PI / 2) * Math.exp(-t / (8 * PI)), m = (3.6 * t) % TAU;
+    const X = 1 - .5 * Math.pow(1.25 * Math.pow(1 - m / PI, 2) - .25, 2);
+    const y = 1.95653 * x * x * Math.pow(1.27689 * x - 1, 2) * Math.sin(phi);
+    const r = X * (x * Math.sin(phi) + y * Math.cos(phi));
+    const h = X * (x * Math.cos(phi) - y * Math.sin(phi));
+    const [px, py, pz] = loc(f, r * Math.sin(t) * sc, (h - .35) * sc, r * Math.cos(t) * sc);
+    const [nx, ny, nz] = loc(f, ...norm3(Math.sin(t) * r, .6, Math.cos(t) * r));
+    const L = .5 + .65 * Math.min(1, .3 + r);
+    add(c[0] + px, c[1] + py, c[2] + pz, nx, ny, nz, col[0] * L, col[1] * L, col[2] * L, M_ROSE, d0);
+  }
+}
+
+/* ---- Zambak (6 kıvrık taç yaprak + erkek organlar) ---- */
+function lily(c, n, sc, d0) {
+  const f = frameOf(n), rot = rnd(0, TAU);
+  for (let k = 0; k < 6; k++) {
+    const a = rot + k * PI / 3, ca = Math.cos(a), sa = Math.sin(a), wmul = k % 2 ? .85 : 1;
+    for (let i = 0; i < 620 * DENS; i++) {
+      const u = Math.random(), v = rnd(-1, 1);
+      const rho = u * sc, hgt = sc * (.62 * u - .62 * u * u) + .05 * sc * v * v;
+      const w = .17 * sc * Math.sin(PI * Math.pow(u, .7)) * wmul * v;
+      const lx = rho * ca - w * sa, lz = rho * sa + w * ca;
+      const [px, py, pz] = loc(f, lx, hgt, lz);
+      const [nx, ny, nz] = loc(f, ...norm3(-ca * (.62 - 1.24 * u), 1, -sa * (.62 - 1.24 * u)));
+      // beyaz kenar, pembe orta çizgi, koyu benekler
+      let pk = (1 - Math.abs(v)) * (1 - u * .35);
+      let R = 252 - 20 * pk, G = 238 - 150 * pk, B = 242 - 95 * pk;
+      if (u > .12 && u < .6 && Math.random() < .045 * pk) { R = 140; G = 20; B = 60; }
+      add(c[0] + px, c[1] + py, c[2] + pz, nx, ny, nz, R, G, B, M_LILY, d0);
+    }
+  }
+  for (let k = 0; k < 6; k++) {                 // erkek organlar
+    const a = rot + k * PI / 3 + .5, dx = Math.cos(a) * .35, dz = Math.sin(a) * .35;
+    for (let i = 0; i < 70 * DENS; i++) {
+      const t = Math.random();
+      const [px, py, pz] = loc(f, dx * t * sc * .9, t * sc * .5, dz * t * sc * .9);
+      add(c[0] + px, c[1] + py, c[2] + pz, n[0], n[1], n[2], 205, 225, 175, M_STAMEN, d0 + .4);
+    }
+    for (let i = 0; i < 45 * DENS; i++) {
+      const [px, py, pz] = loc(f, dx * sc * .9 + rnd(-.03, .03), sc * .5 + rnd(-.02, .02), dz * sc * .9 + rnd(-.03, .03));
+      add(c[0] + px, c[1] + py, c[2] + pz, n[0], n[1], n[2], 215, 95, 25, M_STAMEN, d0 + .5);
+    }
+  }
+}
+
+/* ---- Yapraklar ---- */
+for (let j = 0; j < 9; j++) {
+  const th = j * TAU / 9 + rnd(-.2, .2), L = rnd(.7, .95);
+  const out = norm3(Math.cos(th), rnd(.15, .5), Math.sin(th)), side = [-Math.sin(th), 0, Math.cos(th)];
+  const b = [DOME_C[0] + Math.cos(th) * 1.0, DOME_C[1] + rnd(-.2, 0), DOME_C[2] + Math.sin(th) * 1.0];
+  for (let i = 0; i < 900 * DENS; i++) {
+    const u = Math.random(), v = rnd(-1, 1), w = .2 * Math.sin(PI * Math.pow(u, .8)) * v;
+    const x = b[0] + out[0] * u * L + side[0] * w, y = b[1] + out[1] * u * L - .28 * u * u * L + .04 * v * v,
+          z = b[2] + out[2] * u * L + side[2] * w;
+    const s = .7 + .3 * (1 - Math.abs(v));
+    add(x, y, z, 0, 1, 0, 30 + 25 * s, 85 + 45 * s, 50 + 10 * s, M_LEAF, .7);
+  }
+}
+
+/* ---- Çiçekleri kubbeye diz ---- */
+spots.forEach((s, i) => {
+  const d0 = 1.3 + (1 - s.n[1]) * .2 + i * .09;
+  if (i % 2 === 0) rose(s.c, s.n, rnd(.46, .54), ROSE_COLS[i % ROSE_COLS.length], d0);
+  else lily(s.c, norm3(s.n[0], s.n[1] + .35, s.n[2]), rnd(.7, .8), d0 + .3);
+});
+
+/* ---- Kelebek (kanat çırpar) ---- */
+for (let i = 0; i < 4200 * DENS; i++) {
+  const side = i % 2 ? 1 : -1, fore = Math.random() < .58;
+  let wx, wy, e;
+  do {
+    wx = Math.random(); wy = rnd(-.7, .9);
+    e = fore ? Math.pow((wx - .52) / .5, 2) + Math.pow((wy - .3 - .25 * wx) / .42, 2)
+             : Math.pow((wx - .4) / .4, 2) + Math.pow((wy + .28) / .36, 2);
+  } while (e > 1);
+  let R = 255, G = 150 + 60 * (1 - e), B = 30;                 // altın-turuncu
+  if (e > .78) { R = 25; G = 15; B = 15; if (Math.random() < .12) { R = G = B = 250; } } // siyah kenar + beyaz benek
+  else if (Math.abs(Math.sin(wx * 9 + wy * 4)) < .1) { R = 40; G = 20; B = 10; }        // damarlar
+  add(0, 0, 0, 0, 0, -1, R, G, B, M_FLY, 3.2, {fly: 1, wx, wy, side});
+}
+for (let i = 0; i < 260 * DENS; i++)
+  add(0, 0, 0, 0, 0, -1, 40, 25, 20, M_FLY, 3.2, {fly: 1, wx: rnd(-.03, .03), wy: rnd(-.45, .5), side: 0});
+
+/* ======================= Etkileşim ======================= */
+let start = null, rot = .3, tilt = .38, zoom = 1;
+let drag = false, vRot = 0, vTilt = 0, lastTouch = -1e9, px = 0, py = 0;
+const pointers = new Map(); let pinch0 = 0, zoom0 = 1, mid0 = [0, 0], pan0 = [0, 0];
+let panX = 0, panY = 0;
+const clampTilt = t => Math.max(-.5, Math.min(1.2, t)), clampZoom = z => Math.max(.6, Math.min(6, z));
+// (mx,my) noktası ekranda sabit kalacak şekilde yakınlaştır
+function zoomAt(newZoom, mx, my) {
+  newZoom = clampZoom(newZoom);
+  const k = newZoom / zoom, cx = CX + panX, cy = CY + panY;
+  panX = mx - (mx - cx) * k - CX; panY = my - (my - cy) * k - CY;
+  zoom = newZoom;
+  if (zoom <= 1.02) { panX *= .5; panY *= .5; }
+}
+cv.addEventListener('pointerdown', e => {
+  cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, e);
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    pinch0 = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); zoom0 = zoom;
+    mid0 = [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2]; pan0 = [panX, panY];
+  }
+  drag = true; px = e.clientX; py = e.clientY; vRot = vTilt = 0; cv.style.cursor = 'grabbing';
+  document.getElementById('hint').classList.remove('on');
+});
+cv.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, e);
+  if (pointers.size === 2) {
+    const [a, b] = [...pointers.values()];
+    const mx = (a.clientX + b.clientX) / 2, my = (a.clientY + b.clientY) / 2;
+    // önce başlangıç durumuna dön, iki parmağın ortasına yakınlaş, sonra parmaklarla kaydır
+    zoom = zoom0; panX = pan0[0]; panY = pan0[1];
+    zoomAt(zoom0 * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / pinch0, mid0[0], mid0[1]);
+    panX += mx - mid0[0]; panY += my - mid0[1];
+    lastTouch = performance.now(); return;
+  }
+  if (pointers.size > 2) return;
+  const dx = e.clientX - px, dy = e.clientY - py; px = e.clientX; py = e.clientY;
+  vRot = dx * .008; vTilt = dy * .006; rot += vRot; tilt = clampTilt(tilt + vTilt);
+  lastTouch = performance.now();
+});
+const up = e => { pointers.delete(e.pointerId); if (!pointers.size) { drag = false; cv.style.cursor = 'grab'; lastTouch = performance.now(); } };
+cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomAt(zoom * Math.exp(-e.deltaY * .0012), e.clientX, e.clientY); }, {passive: false});
+// iki parmak kalkınca tek parmakla devam ederken zıplamasın
+cv.addEventListener('pointerup', () => { const v = [...pointers.values()][0]; if (v) { px = v.clientX; py = v.clientY; } });
+
+/* ======================= Çizim ======================= */
+const ease = x => { x = Math.min(Math.max(x, 0), 1); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const LIGHT = norm3(-.45, .65, -.62);
+const dust = Array.from({length: 80}, () => ({x: Math.random(), y: Math.random(), s: rnd(.4, 1.5), p: rnd(0, 6.3), v: rnd(.02, .08)}));
+const petals = [];
+
+function renderBouquet(T, now) {
+  const z = zoom, ppu = PPU * z, cs = BASE_CS * z;
+  const cols = Math.ceil(W / cs) + 1, rows = Math.ceil(H / cs) + 1, nC = cols * rows;
+  const cr = Math.cos(rot), sr = Math.sin(rot), ct = Math.cos(tilt), st = Math.sin(tilt), D = 7;
+  // kelebek: kanat açısı ve süzülme
+  const flap = .15 + .95 * (.5 + .5 * Math.sin(now * .011)), cf = Math.cos(flap), sf = Math.sin(flap);
+  const bx = 1.15 + .06 * Math.sin(now * .0009), by = 1.6 + .08 * Math.sin(now * .0017), bz = -.3, FS = .42;
+  const ux = .25, uy = .97, yOff = .35;
+  const n = P.length;
+  const zt = Math.min(1, Math.max(0, (z - 1.3) / 1.4));   // 0: uzak, 1: yakın
+  const paperDim = 1 - .4 * zt, letterAlpha = .12 + .88 * zt;
+  if (!PX || PX.length !== n) { PX = new Float32Array(n); PY = new Float32Array(n); PZ = new Float32Array(n); PC = new Uint32Array(n); }
+
+  /* 1) Projeksiyon + ışık rengi */
+  for (let i = 0; i < n; i++) {
+    const p = P[i];
+    const k = ease((T - p.delay) / 1.5);
+    if (k <= 0) { PZ[i] = 1e9; continue; }
+    let tx = p.x, ty = p.y, tz = p.z;
+    if (p.fly) {
+      const s = p.side * FS;
+      tx = bx + p.wx * s * cf + p.wy * FS * ux; ty = by + p.wy * FS * uy; tz = bz + p.wx * Math.abs(s) * sf;
+    }
+    const x = p.sx + (tx - p.sx) * k, y = p.sy + (ty + yOff - p.sy) * k, zz = p.sz + (tz - p.sz) * k;
+    const x1 = x * cr - zz * sr, z1 = x * sr + zz * cr;
+    const y2 = y * ct - z1 * st, z2 = y * st + z1 * ct;
+    const f = D / (D + z2);
+    PX[i] = CX + panX + x1 * ppu * f; PY[i] = CY + panY - y2 * ppu * f; PZ[i] = z2;
+    const nx1 = p.nx * cr - p.nz * sr, nz1 = p.nx * sr + p.nz * cr;
+    const ny2 = p.ny * ct - nz1 * st, nz2 = p.ny * st + nz1 * ct;
+    const lam = Math.abs(nx1 * LIGHT[0] + ny2 * LIGHT[1] + nz2 * LIGHT[2]);
+    let sh = (.32 + .95 * lam * lam + .15 * lam) * (.35 + .65 * k) * Math.max(.55, 1 - z2 * .12);
+    if (p.mat === M_PAPER) sh *= paperDim;       // yakınlaştıkça kâğıt koyulaşır, harfler okunur
+    const R = Math.min(255, p.r * sh) | 0, G = Math.min(255, p.g * sh) | 0, B = Math.min(255, p.b * sh) | 0;
+    PC[i] = ((255 << 24) | (B << 16) | (G << 8) | R) >>> 0;
+  }
+
+  /* 2) Piksel katmanı: çiçekler net, harfsiz (z-buffer ile) */
+  const s0 = Math.min(9, Math.max(2, Math.round(.021 * ppu)));
+  pzb.fill(1e9); pb32.fill(0);
+  for (let i = 0; i < n; i++) {
+    const zz = PZ[i]; if (zz === 1e9) continue;
+    const s = P[i].mat === M_PAPER ? s0 + 1 : s0, h = s >> 1;   // kâğıtta delik kalmasın
+    const x0 = (PX[i] - h) | 0, y0 = (PY[i] - h) | 0;
+    if (x0 < 0 || y0 < 0 || x0 + s >= W || y0 + s >= H) continue;
+    const col = PC[i];
+    for (let dy = 0; dy < s; dy++) {
+      let idx = (y0 + dy) * W + x0;
+      for (let dx = 0; dx < s; dx++, idx++) if (zz < pzb[idx]) { pzb[idx] = zz; pb32[idx] = col; }
+    }
+  }
+  pctx.putImageData(pimg, 0, 0);
+  ctx.save(); ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(pc, 0, 0, W, H);
+  ctx.restore();
+
+  /* 3) Harf katmanı: sadece görünen kâğıt hücrelerine */
+  zb.fill(1e9, 0, nC); cid.fill(-1, 0, nC);
+  for (let i = 0; i < n; i++) {
+    const zz = PZ[i]; if (zz === 1e9) continue;
+    const sxp = PX[i], syp = PY[i];
+    if (sxp < 0 || syp < 0) continue;
+    const c = (sxp / cs) | 0, r = (syp / cs) | 0;
+    if (c >= cols || r >= rows) continue;
+    const idx = r * cols + c;
+    if (zz < zb[idx]) { zb[idx] = zz; cid[idx] = i; }
+  }
+  ctx.font = `600 ${(cs * 1.12).toFixed(1)}px Consolas,"DejaVu Sans Mono","Courier New",monospace`;
+  ctx.textBaseline = 'top';
+  const wd = WORDS[M_PAPER];
+  ctx.globalAlpha = letterAlpha;
+  for (let idx = 0; idx < nC; idx++) {
+    const i = cid[idx]; if (i < 0) continue;
+    const p = P[i]; if (p.mat !== M_PAPER) continue;
+    const col = PC[i], R = col & 255, G = (col >> 8) & 255, B = (col >> 16) & 255;
+    ctx.fillStyle = `rgb(${Math.min(255, R * 1.6 + 40) | 0},${Math.min(255, G * 1.6 + 38) | 0},${Math.min(255, B * 1.6 + 34) | 0})`;
+    const c = idx % cols, r = (idx / cols) | 0;
+    ctx.fillText(wd[(c + r * 17) % wd.length], c * cs, r * cs);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function frame(now) {
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  for (const d of dust) {
+    d.y -= d.v / H * 6; if (d.y < -.02) d.y = 1.02;
+    ctx.globalAlpha = .2 + .3 * Math.sin(now / 900 + d.p);
+    ctx.fillStyle = '#ffc2cf'; ctx.beginPath(); ctx.arc(d.x * W, d.y * H, d.s, 0, 7); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (start !== null) {
+    const T = (now - start) / 1000;
+    if (!drag) {
+      rot += vRot; tilt = clampTilt(tilt + vTilt); vRot *= .95; vTilt *= .9;
+      if (now - lastTouch > 2500) rot += .004 + .03 * Math.max(0, 1 - T / 4);
+    }
+    if (T > 0) renderBouquet(T, now);
+    if (T > 5 && Math.random() < .07) petals.push({x: rnd(0, W), y: -30, vx: rnd(-.3, .3), vy: rnd(.5, 1.1), a: rnd(0, 6.3),
+      va: rnd(-.02, .02), s: rnd(6, 11), h: rnd(345, 360), l: rnd(38, 55), f: rnd(0, 6.3)});
+    for (let i = petals.length - 1; i >= 0; i--) {
+      const p = petals[i];
+      p.x += p.vx + Math.sin(now / 900 + p.f) * .6; p.y += p.vy; p.a += p.va;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.scale(1, .35 + .65 * Math.abs(Math.sin(now / 600 + p.f)));
+      ctx.fillStyle = `hsla(${p.h},85%,${p.l}%,.85)`; ctx.beginPath();
+      ctx.moveTo(0, -p.s); ctx.bezierCurveTo(p.s, -p.s, p.s, p.s * .6, 0, p.s); ctx.bezierCurveTo(-p.s, p.s * .6, -p.s, -p.s, 0, -p.s);
+      ctx.fill(); ctx.restore();
+      if (p.y > H + 40) petals.splice(i, 1);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ======================= Kod yazılma efekti ======================= */
+const SRC = `# buket.py — sadece senin için
+from flora import Points, Frame, ease, smooth
+
+KELIMELER = {"kâğıt": "25 dilde seni seviyorum"}   # çiçekler yazısız, net
+
+def gul_yuzeyi(x, theta):
+    phi = (pi / 2) * exp(-theta / (8 * pi))
+    m   = (3.6 * theta) % (2 * pi)
+    X   = 1 - 0.5 * (1.25 * (1 - m / pi) ** 2 - 0.25) ** 2
+    y   = 1.95653 * x**2 * (1.27689 * x - 1) ** 2 * sin(phi)
+    r   = X * (x * sin(phi) + y * cos(phi))
+    return r * sin(theta), X * (x * cos(phi) - y * sin(phi)), r * cos(theta)
+
+def zambak(merkez, yon, boy=0.68):
+    for k in range(6):                       # altı kıvrık taç yaprak
+        aci = k * pi / 3
+        yaprak = Points.petal(boy, egim=0.62, genislik=0.17)
+        yaprak.boya(kenar="beyaz", orta="pembe", benek=0.045)
+        yield yaprak.dondur(aci).hizala(yon) + merkez
+
+def sargi(uc=-2.45, kenar=1.28):
+    koni = Points.cone(uc, kenar, dalga=5, kivrim=14)
+    return koni.boya("krem").yaz(KELIMELER["kâğıt"])
+
+def buket():
+    b = sargi()
+    for i, nokta in enumerate(kubbe(15)):
+        b += gul(nokta) if i % 2 == 0 else zambak(nokta)
+    b += kelebek(kanat="altın", cirpma=0.95)
+    return b
+
+if __name__ == "__main__":
+    sahne = Frame(arka_plan="gece")
+    sahne.ciz(buket(), harfler=True, dondur=True)
+    print("${MESAJ} ❤")
+`;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function highlight(src) {
+  return src.split('\n').map(line => {
+    const ci = line.indexOf('#');
+    let code = ci >= 0 ? line.slice(0, ci) : line, com = ci >= 0 ? line.slice(ci) : '';
+    code = code.replace(/("[^"]*"?)|\b(from|import|def|return|for|in|if|else|yield|__name__)\b|\b([A-Za-z_]\w*)(?=\()|\b(\d+(?:\.\d+)?)\b|([^"\w]+|\w+)/g,
+      (m, s, k, f, n) => s ? '<span class="s">' + esc(s) + '</span>' : k ? '<span class="k">' + k + '</span>'
+        : f ? '<span class="f">' + f + '</span>' : n ? '<span class="n">' + n + '</span>' : esc(m));
+    return code + (com ? '<span class="c">' + esc(com) + '</span>' : '');
+  }).join('\n');
+}
+function typeCode(done) {
+  const el = document.getElementById('code'), t0 = performance.now(), dur = 6500;
+  el.classList.add('on');
+  (function step(now) {
+    const n = Math.min(SRC.length, Math.floor(SRC.length * (now - t0) / dur));
+    el.innerHTML = '<div>' + highlight(SRC.slice(0, n)) + '<span class="cur"></span></div>';
+    if (n < SRC.length) requestAnimationFrame(step);
+    else setTimeout(() => { el.classList.remove('on'); done(); }, 700);
+  })(t0);
+}
+
+/* ======================= Kilit ======================= */
+const normTR = s => s.trim().toLocaleLowerCase('tr-TR');
+function unlock() {
+  const pw = document.getElementById('pw'), err = document.getElementById('err'), card = document.getElementById('card');
+  if (normTR(pw.value) !== normTR(SIFRE)) {
+    err.style.opacity = 1; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); pw.select(); return;
+  }
+  document.getElementById('lock').classList.add('gone');
+  document.getElementById('msg').textContent = MESAJ;
+  document.getElementById('sub').textContent = ALT;
+  start = performance.now() + 600;
+  typeCode(() => {
+    document.getElementById('footer').classList.add('on');
+    const hint = document.getElementById('hint');
+    setTimeout(() => hint.classList.add('on'), 1500);
+    setTimeout(() => hint.classList.remove('on'), 6500);
+  });
+}
+document.getElementById('go').onclick = unlock;
+document.getElementById('pw').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+</script>
+</body>
+</html>
