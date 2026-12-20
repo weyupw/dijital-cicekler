@@ -150,21 +150,22 @@ const fill = new THREE.PointLight(0xff5060, .6, 10); fill.position.set(0, -2, 3)
 
 /* ---- Yazı dokusu: satır satır "seni seviyorum" ---- */
 const ANISO = renderer.capabilities.getMaxAnisotropy();
-function textTexture(bg, color, fontPx) {
+function textTexture(bg, color, fontPx, lineGap, holes) {
   const S = 2048, c = document.createElement('canvas'); c.width = c.height = S;
   const x = c.getContext('2d');
   x.fillStyle = bg; x.fillRect(0, 0, S, S);
   x.textBaseline = 'middle';
   x.font = `600 ${fontPx}px system-ui,"Segoe UI","Noto Sans",Arial,sans-serif`;
-  const lh = Math.round(fontPx * 1.22);
+  const lh = Math.round(fontPx * lineGap);
   let n = 0, k = (Math.random() * PHR.length) | 0;
   for (let y = lh / 2; y < S; y += lh) {
     let xx = -Math.random() * 160;
     while (xx < S) {
-      const p = PHR[k++ % PHR.length], b = .55 + .45 * Math.random();
+      const p = PHR[k++ % PHR.length], b = .55 + .45 * Math.random(), w = x.measureText(p).width;
+      if (Math.random() < holes) { xx += w * (.6 + Math.random()); continue; }   // koyu boşluk
       x.fillStyle = color(b);
       x.fillText(p, xx, y);
-      xx += x.measureText(p).width + fontPx * .8; n++;
+      xx += w + fontPx * .8; n++;
     }
   }
   const t = new THREE.CanvasTexture(c);
@@ -172,25 +173,27 @@ function textTexture(bg, color, fontPx) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return {t, n};
 }
-// Renk: varsayılan kırmızı; linkin sonuna ?renk=pembe yazılırsa pembe
-const PEMBE = /renk=pembe/i.test(location.search);
+// Renk: varsayılan pembe; linkin sonuna ?renk=kirmizi yazılırsa kırmızı
+const PEMBE = !/renk=k[iı]rm[iı]z[iı]/i.test(location.search);
 const PETAL_COL = PEMBE ? '#ff4f9a' : '#ff3352';
 const RED = PEMBE
-  ? textTexture('#1a0512', b => `rgb(${255 * b | 0},${(70 + 70 * b) | 0},${(140 + 60 * b) | 0})`, 24)
-  : textTexture('#160105', b => `rgb(${255 * b | 0},${(18 + 26 * b) | 0},${(32 + 26 * b) | 0})`, 24);
-const GREEN = textTexture('#020803', b => `rgb(${(30 + 40 * b) | 0},${(110 + 110 * b) | 0},${(45 + 40 * b) | 0})`, 24);
+  ? textTexture('#3a0d26', b => `rgb(${(235 + 20 * b) | 0},${(120 + 80 * b) | 0},${(175 + 50 * b) | 0})`, 14, 1.15, .02)
+  : textTexture('#2a0308', b => `rgb(255,${(30 + 40 * b) | 0},${(45 + 40 * b) | 0})`, 14, 1.15, .02);
+const GREEN = textTexture('#020803', b => `rgb(${(30 + 40 * b) | 0},${(110 + 110 * b) | 0},${(45 + 40 * b) | 0})`, 24, 1.3, .08);
 
-const petalMat = new THREE.MeshStandardMaterial({map: RED.t, emissiveMap: RED.t, emissive: new THREE.Color(PEMBE ? 0xff4f9a : 0xff2040),
-  emissiveIntensity: .8, roughness: .9, metalness: 0, side: THREE.DoubleSide});
+const petalMat = new THREE.MeshStandardMaterial({map: RED.t, emissiveMap: RED.t, emissive: new THREE.Color(PEMBE ? 0xe0609a : 0xff2040),
+  emissiveIntensity: .8, roughness: .9, metalness: 0, side: THREE.DoubleSide, vertexColors: true});
 const greenMat = new THREE.MeshStandardMaterial({map: GREEN.t, emissiveMap: GREEN.t, emissive: new THREE.Color(0x0c3a14),
   emissiveIntensity: .5, roughness: .7, side: THREE.DoubleSide});
 
 /* ---- Izgara geometri yardımcısı ---- */
-function gridGeo(S, uv0, uvS) {
+function gridGeo(S, uv0, uvS, alongLength) {
   const g = new THREE.BufferGeometry(), n = (S + 1) * (S + 1);
   const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [];
   for (let j = 0, k = 0; j <= S; j++) for (let i = 0; i <= S; i++, k++) {
-    uv[k * 2] = uv0[0] + i / S * uvS; uv[k * 2 + 1] = uv0[1] + j / S * uvS;
+    // alongLength: yazı satırları yaprağın dibinden ucuna doğru uzanır (damar gibi)
+    const a = alongLength ? j : i, b = alongLength ? i : j;
+    uv[k * 2] = uv0[0] + a / S * uvS; uv[k * 2 + 1] = uv0[1] + b / S * uvS;
   }
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
     const a = j * (S + 1) + i, b = a + 1, c = a + S + 1, d = c + 1;
@@ -206,31 +209,47 @@ function gridGeo(S, uv0, uvS) {
 const rose = new THREE.Group(); scene.add(rose);
 // Her parça (yaprak, sap, yaprakçık) yazılar gelince sırayla belirir
 const parts = [];
+// Kenar gölgesi parlamaya da uygulansın (yapraklar birbirinden ayrı seçilsin)
+function edgeShade(sh) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>',
+    '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance *= vColor;\n#endif');
+}
 function addPart(mesh, t0) {
   mesh.material = mesh.material.clone();
+  if (mesh.material.vertexColors) mesh.material.onBeforeCompile = edgeShade;
   mesh.material.transparent = true; mesh.material.opacity = 0; mesh.visible = false;
   parts.push({mesh, t0}); rose.add(mesh);
   return mesh;
 }
-const N = 44, GA = 2.39996, PS = 26, UVS = .62;
+const N = 70, GA = 2.39996, PS = 24, UVS = .37;
 const petals = [];
 for (let i = 0; i < N; i++) {
   const t = i / (N - 1);   // 0: iç, 1: dış
-  const geo = gridGeo(PS, [Math.random() * (1 - UVS), Math.random() * (1 - UVS)], UVS);
+  const geo = gridGeo(PS, [Math.random() * (1 - UVS), Math.random() * (1 - UVS)], UVS, true);
+  const col = new Float32Array((PS + 1) * (PS + 1) * 3);    // kenarlar ve dip koyu, orta parlak
+  for (let j = 0, k = 0; j <= PS; j++) for (let ii = 0; ii <= PS; ii++, k++) {
+    const u = Math.abs(ii / PS * 2 - 1), v = j / PS;
+    const rim = Math.min(1, Math.max(0, (v - .86) / .14));            // açık renkli kenar
+    const c = (.5 + .5 * (1 - Math.pow(u, 6))) * (1 - .65 * Math.pow(1 - v, 3)) * (1 + .45 * rim * rim);
+    col[k * 3] = col[k * 3 + 1] = col[k * 3 + 2] = c;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const m = addPart(new THREE.Mesh(geo, petalMat), .9 + Math.random() * 2.1);
-  petals.push({geo, mesh: m, t, phase: i * GA, target: .22 + .78 * Math.pow(t, .9), delay: (1 - t) * .55, open: 0});
+  petals.push({geo, mesh: m, t, phase: i * GA + (Math.random() - .5) * .5, sz: .85 + Math.random() * .3,
+    wv: Math.random() * 6.28, target: (.22 + .78 * Math.pow(t, 1.1)) * (.75 + Math.random() * .45), delay: (1 - t) * 1.1, open: 0});
 }
 // Her yaprağın orta çizgisi: tabanda yuvarlak çanak, ortada içbükey, uçta dışa kıvrık
 const CM = 64, CR = new Float32Array(CM + 1), CY = new Float32Array(CM + 1);
 function shapePetal(p) {
   const t = p.t, o = p.open, pos = p.geo.attributes.position;
-  const L = .5 + .78 * t;                                   // yaprak boyu
+  const L = (.78 + .5 * t) * p.sz;                          // yaprak boyu (iç yapraklar da uzun: kabarık göbek)
+  const oc = Math.pow(Math.max(o, 0), 1.7);                 // uçlar en son kıvrılır
   const half = 1.3 - .42 * t;                               // açısal yarı genişlik (iç yapraklar sarılır)
   // o = 0: kapalı lale (yuvarlak çanak, uçlar içe), o = 1: açık gül
   const thB = (.3 + .8 * t) * (1 - o) + (.25 + .85 * t) * o;   // tabanda dışa açı (yuvarlak dip)
-  const th0 = (.02 + .42 * Math.pow(t, 1.2)) * o;              // gövde eğimi
-  const thC = -.35 * t * (1 - o) + (.12 + 1.05 * t) * o;       // uç: lalede içe, gülde dışa kıvrık
-  let r = .035 + .13 * t, y = -.05 - .14 * t;
+  const th0 = (.06 + .8 * Math.pow(t, 1.1)) * o;               // gövde eğimi (geniş açılır)
+  const thC = -.35 * t * (1 - o) + (.2 + 1.4 * t) * oc;        // uç: lalede içe, gülde dışa-aşağı kıvrık
+  let r = .035 + .13 * t, y = .08 - .28 * t;
   CR[0] = r; CY[0] = y;
   for (let m = 1; m <= CM; m++) {                           // orta çizgiyi adım adım çiz
     const v = m / CM, s = Math.max(0, v - .5) / .5;
@@ -250,6 +269,8 @@ function shapePetal(p) {
       const a = p.phase + u * half * w;
       const e = Math.max(0, vv - .45) / .55;
       rr += roll * e * e * u * u; yy -= roll * .35 * e * e * u * u;
+      const wave = .05 * o * e * Math.sin(u * 4.5 + p.wv);                  // dalgalı kenar
+      rr += wave; yy += wave * .6;
       pos.setXYZ(k, rr * Math.cos(a), yy, rr * Math.sin(a));
     }
   }
@@ -301,7 +322,7 @@ function resize() {
   W = innerWidth; H = innerHeight;
   renderer.setSize(W, H, false);
   camera.aspect = W / H;
-  CAMR = W < 600 ? 5.6 : 4.6 * Math.max(1, 1.15 * 0.75 / (W / H));
+  CAMR = 5 * Math.max(1, .8 / (W / H));
   camera.position.sub(controls.target).setLength(CAMR).add(controls.target);
   camera.updateProjectionMatrix();
   const d = Math.min(devicePixelRatio || 1, 2);
@@ -324,11 +345,12 @@ function spawnStreak(T) {
 
 /* ======================= Zaman çizelgesi ======================= */
 // 0–3.2 sn: yazılar gelir, şekil oluşur · 3.2–4.4: kapalı lale · 4.4–6: bir anda gül olarak açılır
-const T_FORM = 3.3, T_BLOOM = 4.4, BLOOM_D = 1.5, T_END = T_BLOOM + BLOOM_D + .6;
+const T_FORM = 3.3, T_BLOOM = 4.4, BLOOM_D = 2.4, T_END = T_BLOOM + BLOOM_D + 1.1 + .4;
 let start = null, done = false, introDone = false;
 const clamp = x => Math.min(Math.max(x, 0), 1);
 const ease = x => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
-const easeBack = x => { x = clamp(x); const c = 1.5; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+// doğal açılma: hızlı başlar, yavaşça yerine oturur, hafifçe esner
+const easeOpen = x => { x = clamp(x); return 1 - Math.pow(1 - x, 3) + .04 * Math.sin(Math.PI * x); };
 const cn = document.getElementById('cn');
 const center = new THREE.Vector3(), sph = new THREE.Spherical();
 const MOBILE = innerWidth < 600, PER_FRAME = MOBILE ? 9 : 16;
@@ -339,8 +361,8 @@ function loop(now) {
     const T = (now - start) / 1000;
     // kamera: önce yandan (lale), açılırken yukarıdan (gül)
     if (!introDone) {
-      const e = ease((T - T_BLOOM + .2) / 1.9);
-      sph.set(CAMR, 1.38 - .55 * e, .15 * T + .9 * ease(T / T_END));
+      const e = ease((T - T_BLOOM + .2) / 3.2);
+      sph.set(CAMR, 1.38 - .5 * e, .15 * T + .9 * ease(T / T_END));
       camera.position.setFromSpherical(sph).add(controls.target);
       camera.lookAt(controls.target);
       if (T > T_END) { introDone = true; controls.enabled = true; controls.autoRotate = true; }
@@ -358,14 +380,14 @@ function loop(now) {
     if (!done) {
       let all = true;
       for (const p of petals) {
-        const x = (T - T_BLOOM - p.delay) / BLOOM_D, o = p.target * easeBack(x);
+        const x = (T - T_BLOOM - p.delay) / BLOOM_D, o = p.target * easeOpen(x);
         if (Math.abs(o - p.open) > 1e-4) { p.open = o; shapePetal(p); }
         if (x < 1) all = false;
       }
       if (all) done = true;
     }
     const glow = Math.exp(-Math.pow((T - T_BLOOM - .35) / .45, 2));   // açılma anında parlama
-    for (const p of petals) p.mesh.material.emissiveIntensity = .8 + 1.1 * glow;
+    for (const p of petals) p.mesh.material.emissiveIntensity = 1.15 + 1.1 * glow;
     cn.textContent = Math.round(TOTAL * ease(T / (T_BLOOM + BLOOM_D))).toLocaleString('tr-TR');
 
     // ekrana uçuşan yazılar
