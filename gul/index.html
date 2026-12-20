@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Sana bir şey var 🌹</title>
+<script>
+/* ================= BURAYI DÜZENLE ================= */
+const MESAJ = "Seni seviyorum";                    // Ana mesaj
+const ALT   = "Bu gül, sadece senin için açtı.";   // Küçük alt yazı
+const SARKI = "60rLYaz9Q1w";                        // Arkada çalacak şarkı (YouTube): JMSN – Love Me
+/* ================================================== */
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,500;0,600;1,300;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{--rose:#ff2d4a;--soft:#ffd6dc}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#030102;color:var(--soft);font-family:"Cormorant Garamond",Georgia,serif}
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;
+    background:radial-gradient(50% 42% at 50% 38%,rgba(150,0,25,.32),transparent 72%)}
+  #gl,#gl canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+  #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+
+  #lock{position:fixed;inset:0;display:grid;place-items:center;z-index:5;transition:opacity 1.2s,filter 1.2s}
+  #lock.gone{opacity:0;filter:blur(12px);pointer-events:none}
+  .card{width:min(88vw,420px);padding:42px 34px 34px;border-radius:22px;text-align:center;
+    background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.02));
+    border:1px solid rgba(255,214,220,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+    box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1)}
+  .seal{width:64px;height:64px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;font-size:28px;
+    background:radial-gradient(circle at 35% 30%,#ff5a6e,#7a0014 70%);box-shadow:0 0 30px rgba(255,45,74,.55)}
+  .card h1{margin:0 0 6px;font-weight:300;font-size:30px;letter-spacing:.5px}
+  .card p{margin:0 0 26px;font-style:italic;opacity:.7;font-size:17px}
+  .card input{width:100%;padding:14px 16px;border-radius:12px;border:1px solid rgba(255,214,220,.25);
+    background:rgba(0,0,0,.3);color:#fff;font:inherit;font-size:20px;text-align:center;outline:none;transition:border-color .3s,box-shadow .3s}
+  .card input:focus{border-color:var(--rose);box-shadow:0 0 0 4px rgba(255,45,74,.15)}
+  .btn{margin-top:16px;width:100%;padding:14px;border:none;border-radius:12px;cursor:pointer;font:inherit;font-size:19px;
+    letter-spacing:1px;color:#fff;background:linear-gradient(135deg,#ff2d4a,#a3001c);box-shadow:0 10px 30px rgba(163,0,28,.45)}
+  #err{height:22px;margin-top:12px;font-size:16px;color:#ff8f9f;opacity:0;transition:opacity .3s}
+  .shake{animation:shake .5s}
+  @keyframes shake{15%,55%{transform:translateX(-10px)}35%,75%{transform:translateX(10px)}}
+
+  #count{position:fixed;left:5vw;top:4vh;z-index:3;pointer-events:none;color:#fff;opacity:0;transition:opacity 1.2s}
+  #count.on{opacity:1}
+  #count b{display:block;font-weight:600;font-size:clamp(36px,7vw,64px);line-height:1;text-shadow:0 0 18px rgba(255,45,74,.6)}
+  #count span{display:block;font-size:clamp(14px,2vw,19px);opacity:.85}
+
+  #code{position:fixed;left:5vw;right:5vw;bottom:2vh;height:30vh;margin:0;z-index:2;pointer-events:none;overflow:hidden;
+    font:clamp(10px,1.2vw,13px)/1.5 Consolas,"Cascadia Code","Courier New",monospace;color:#cfd8e3;
+    white-space:pre-wrap;opacity:0;transition:opacity 1.5s;display:flex;flex-direction:column;justify-content:flex-end}
+  #code.on{opacity:.9}
+  #code .k{color:#ff7eb6} #code .f{color:#82aaff} #code .n{color:#f78c6c} #code .c{color:#6a737d;font-style:italic} #code .s{color:#c3e88d}
+  #code .cur{display:inline-block;width:.55em;height:1.1em;vertical-align:text-bottom;background:#ff2d4a;animation:blink .8s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  #footer{position:fixed;left:0;right:0;bottom:5vh;text-align:center;z-index:3;pointer-events:none;
+    opacity:0;transform:translateY(10px);transition:all 2s ease}
+  #footer.on{opacity:1;transform:none}
+  #msg{font-size:clamp(28px,5vw,52px);font-weight:300;letter-spacing:6px;text-transform:uppercase;color:#fff;
+    text-shadow:0 0 24px rgba(255,45,74,.85)}
+  #sub{margin-top:8px;font-style:italic;font-size:clamp(16px,2.4vw,22px);opacity:.75}
+  #sig{margin-top:10px;font-style:italic;font-size:clamp(18px,2.8vw,26px);color:#fff;opacity:.9;text-shadow:0 0 14px rgba(255,45,74,.6)}
+  .line{width:120px;height:1px;margin:14px auto;background:linear-gradient(90deg,transparent,var(--rose),transparent)}
+  #hint{position:fixed;left:50%;top:64%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;padding:10px 18px;
+    border-radius:30px;background:rgba(0,0,0,.5);border:1px solid rgba(255,214,220,.25);font-size:16px;
+    width:max-content;max-width:86vw;text-align:center;opacity:0;transition:opacity 1s;backdrop-filter:blur(6px)}
+  #hint.on{opacity:1}
+  #yt,#yt iframe{position:fixed;left:-10px;top:-10px;width:2px;height:2px;opacity:0;pointer-events:none;border:0}
+</style>
+</head>
+<body>
+<div id="gl"></div>
+<canvas id="fx"></canvas>
+<div id="count"><b id="cn">0</b><span>kez “seni seviyorum”</span><span id="cl"></span></div>
+<div id="yt"></div>
+<pre id="code"></pre>
+<div id="hint">☝️ Parmağınla çevir · iki parmakla yaklaş, yapraklardaki yazıları oku</div>
+<div id="footer"><div class="line"></div><div id="msg"></div><div id="sub"></div><div id="sig"></div></div>
+
+<div id="lock">
+  <div class="card" id="card">
+    <div class="seal">🌹</div>
+    <h1>Sana özel bir mesaj var</h1>
+    <p>Açmak için gönderenin adını yaz</p>
+    <input id="pw" placeholder="Gönderenin adı" maxlength="40" autocomplete="off" autofocus>
+    <button class="btn" id="go">Mesajı aç</button>
+    <div id="err">Önce gönderenin adını yaz 🌹</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ======================= Dünyanın dillerinde "seni seviyorum" ======================= */
+const LOVE = [
+  ["Türkçe","Seni seviyorum"],["English","I love you"],["Français","Je t’aime"],["Español","Te quiero"],
+  ["Italiano","Ti amo"],["Deutsch","Ich liebe dich"],["Português","Eu te amo"],["Nederlands","Ik hou van jou"],
+  ["Dansk","Jeg elsker dig"],["Norsk","Jeg elsker deg"],["Svenska","Jag älskar dig"],["Suomi","Minä rakastan sinua"],
+  ["Eesti","Ma armastan sind"],["Latviešu","Es tevi mīlu"],["Lietuvių","Aš tave myliu"],["Polski","Kocham cię"],
+  ["Čeština","Miluji tě"],["Slovenčina","Ľúbim ťa"],["Magyar","Szeretlek"],["Română","Te iubesc"],
+  ["Български","Обичам те"],["Русский","Я тебя люблю"],["Українська","Я тебе кохаю"],["Беларуская","Я цябе кахаю"],
+  ["Српски","Волим те"],["Hrvatski","Volim te"],["Slovenščina","Ljubim te"],["Македонски","Те сакам"],
+  ["Shqip","Të dua"],["Ελληνικά","Σ’ αγαπώ"],["Íslenska","Ég elska þig"],["Gaeilge","Is breá liom thú"],
+  ["Cymraeg","Rwy’n dy garu di"],["Català","T’estimo"],["Euskara","Maite zaitut"],["Galego","Quérote"],
+  ["Malti","Inħobbok"],["Lëtzebuergesch","Ech hunn dech gär"],["Frysk","Ik hâld fan dy"],["Føroyskt","Eg elski teg"],
+  ["Gàidhlig","Tha gaol agam ort"],["Brezhoneg","Da garout a ran"],["Esperanto","Mi amas vin"],["Latina","Te amo"],
+  ["العربية","أحبك"],["فارسی","دوستت دارم"],["עברית","אני אוהב אותך"],["ייִדיש","איך האב דיך ליב"],
+  ["Kurdî","Ez ji te hez dikim"],["اردو","میں تم سے محبت کرتا ہوں"],["پښتو","زه تا سره مینه لرم"],
+  ["हिन्दी","मैं तुमसे प्यार करता हूँ"],["বাংলা","আমি তোমাকে ভালোবাসি"],["ਪੰਜਾਬੀ","ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ"],
+  ["ગુજરાતી","હું તને પ્રેમ કરું છું"],["मराठी","मी तुझ्यावर प्रेम करतो"],["नेपाली","म तिमीलाई माया गर्छु"],
+  ["தமிழ்","நான் உன்னை காதலிக்கிறேன்"],["తెలుగు","నేను నిన్ను ప్రేమిస్తున్నాను"],["ಕನ್ನಡ","ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ"],
+  ["മലയാളം","ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു"],["සිංහල","මම ඔයාට ආදරෙයි"],["中文","我爱你"],["日本語","愛してる"],
+  ["한국어","사랑해"],["Tiếng Việt","Anh yêu em"],["ไทย","ฉันรักเธอ"],["ខ្មែរ","ខ្ញុំស្រលាញ់អ្នក"],["ລາວ","ຂ້ອຍຮັກເຈົ້າ"],
+  ["Bahasa Indonesia","Aku cinta kamu"],["Bahasa Melayu","Saya cintakan awak"],["Basa Jawa","Aku tresna marang kowe"],
+  ["Basa Sunda","Abdi bogoh ka anjeun"],["Tagalog","Mahal kita"],["Cebuano","Gihigugma tika"],["Kiswahili","Nakupenda"],
+  ["Afrikaans","Ek het jou lief"],["isiZulu","Ngiyakuthanda"],["isiXhosa","Ndiyakuthanda"],["Kinyarwanda","Ndagukunda"],
+  ["chiShona","Ndinokuda"],["Soomaali","Waan ku jeclahay"],["Hausa","Ina son ki"],["Igbo","A hụrụ m gị n’anya"],
+  ["Yorùbá","Mo nífẹ̀ẹ́ rẹ"],["Malagasy","Tiako ianao"],["አማርኛ","እወድሻለሁ"],["Azərbaycanca","Səni sevirəm"],
+  ["Қазақша","Мен сені сүйемін"],["Oʻzbekcha","Men seni sevaman"],["Кыргызча","Мен сени сүйөм"],["Türkmençe","Men seni söýýärin"],
+  ["Татарча","Мин сине яратам"],["Тоҷикӣ","Ман туро дӯст медорам"],["ქართული","მიყვარხარ"],["Հայերեն","Ես քեզ սիրում եմ"],
+  ["Монгол","Би чамд хайртай"],["བོད་ཡིག","ང་ཁྱེད་རང་ལ་དགའ།"],["Kreyòl ayisyen","Mwen renmen ou"],["Runa Simi","Munakuyki"],
+  ["Avañe’ẽ","Rohayhu"],["Hawaiʻi","Aloha au iā ʻoe"],["Māori","Aroha ahau ki a koe"],["Gagana Sāmoa","Ou te alofa ia te oe"],
+  ["Lea faka-Tonga","ʻOfa atu"],["Na Vosa Vakaviti","Au domoni iko"],["Occitan","T’aimi"],["Corsu","Ti tengu caru"]
+];
+const PHR = LOVE.map(l => l[1]);
+document.getElementById('cl').textContent = LOVE.length + ' dil';
+
+/* ======================= Sahne ======================= */
+const host = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+host.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(40, 1, .05, 100);
+camera.position.set(0, 3.7, 3.7);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.target.set(0, -.2, 0);
+controls.enableDamping = true; controls.dampingFactor = .08;
+controls.enablePan = false; controls.minDistance = .6; controls.maxDistance = 10;
+controls.autoRotate = true; controls.autoRotateSpeed = .7;
+controls.enabled = false;
+
+scene.add(new THREE.AmbientLight(0x3a0a12, 1.1));
+const key = new THREE.DirectionalLight(0xfff0f0, 1.35); key.position.set(2.5, 5, 4); scene.add(key);
+const rim = new THREE.PointLight(0xff1030, 2.2, 12); rim.position.set(-2.5, 1.5, -3); scene.add(rim);
+const fill = new THREE.PointLight(0xff5060, .6, 10); fill.position.set(0, -2, 3); scene.add(fill);
+
+/* ---- Yazı dokusu: satır satır "seni seviyorum" ---- */
+const ANISO = renderer.capabilities.getMaxAnisotropy();
+function textTexture(bg, color, fontPx) {
+  const S = 2048, c = document.createElement('canvas'); c.width = c.height = S;
+  const x = c.getContext('2d');
+  x.fillStyle = bg; x.fillRect(0, 0, S, S);
+  x.textBaseline = 'middle';
+  x.font = `600 ${fontPx}px system-ui,"Segoe UI","Noto Sans",Arial,sans-serif`;
+  const lh = Math.round(fontPx * 1.22);
+  let n = 0, k = (Math.random() * PHR.length) | 0;
+  for (let y = lh / 2; y < S; y += lh) {
+    let xx = -Math.random() * 160;
+    while (xx < S) {
+      const p = PHR[k++ % PHR.length], b = .55 + .45 * Math.random();
+      x.fillStyle = color(b);
+      x.fillText(p, xx, y);
+      xx += x.measureText(p).width + fontPx * .8; n++;
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.encoding = THREE.sRGBEncoding; t.anisotropy = ANISO;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return {t, n};
+}
+const RED = textTexture('#160105', b => `rgb(${255 * b | 0},${(18 + 26 * b) | 0},${(32 + 26 * b) | 0})`, 24);
+const GREEN = textTexture('#020803', b => `rgb(${(30 + 40 * b) | 0},${(110 + 110 * b) | 0},${(45 + 40 * b) | 0})`, 24);
+
+const petalMat = new THREE.MeshStandardMaterial({map: RED.t, emissiveMap: RED.t, emissive: new THREE.Color(0xff2040),
+  emissiveIntensity: .8, roughness: .9, metalness: 0, side: THREE.DoubleSide});
+const greenMat = new THREE.MeshStandardMaterial({map: GREEN.t, emissiveMap: GREEN.t, emissive: new THREE.Color(0x0c3a14),
+  emissiveIntensity: .5, roughness: .7, side: THREE.DoubleSide});
+
+/* ---- Izgara geometri yardımcısı ---- */
+function gridGeo(S, uv0, uvS) {
+  const g = new THREE.BufferGeometry(), n = (S + 1) * (S + 1);
+  const pos = new Float32Array(n * 3), uv = new Float32Array(n * 2), idx = [];
+  for (let j = 0, k = 0; j <= S; j++) for (let i = 0; i <= S; i++, k++) {
+    uv[k * 2] = uv0[0] + i / S * uvS; uv[k * 2 + 1] = uv0[1] + j / S * uvS;
+  }
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const a = j * (S + 1) + i, b = a + 1, c = a + S + 1, d = c + 1;
+    idx.push(a, b, d, a, d, c);
+  }
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+
+/* ---- Gül: altın açıyla dizilmiş yapraklar ---- */
+const rose = new THREE.Group(); scene.add(rose);
+const N = 44, GA = 2.39996, PS = 26, UVS = .62;
+const petals = [];
+for (let i = 0; i < N; i++) {
+  const t = i / (N - 1);   // 0: iç, 1: dış
+  const geo = gridGeo(PS, [Math.random() * (1 - UVS), Math.random() * (1 - UVS)], UVS);
+  const m = new THREE.Mesh(geo, petalMat);
+  rose.add(m);
+  petals.push({geo, t, phase: i * GA, target: .22 + .78 * Math.pow(t, .9), open: 0});
+}
+// Her yaprağın orta çizgisi: tabanda yuvarlak çanak, ortada içbükey, uçta dışa kıvrık
+const CM = 64, CR = new Float32Array(CM + 1), CY = new Float32Array(CM + 1);
+function shapePetal(p) {
+  const t = p.t, o = p.open, pos = p.geo.attributes.position;
+  const L = .5 + .78 * t;                                   // yaprak boyu
+  const half = 1.3 - .42 * t;                               // açısal yarı genişlik (iç yapraklar sarılır)
+  const thB = (.25 + .85 * t) * (.35 + .65 * o);            // tabanda dışa açı (yuvarlak dip)
+  const th0 = (.02 + .42 * Math.pow(t, 1.2)) * o;           // gövde eğimi
+  const thC = (.12 + 1.05 * t) * o;                         // uçtaki kıvrılma
+  let r = .035 + .13 * t, y = -.05 - .14 * t;
+  CR[0] = r; CY[0] = y;
+  for (let m = 1; m <= CM; m++) {                           // orta çizgiyi adım adım çiz
+    const v = m / CM, s = Math.max(0, v - .5) / .5;
+    const th = thB * Math.pow(1 - v, 3) + th0 + thC * s * s;
+    r += Math.sin(th) * L / CM; y += Math.cos(th) * L / CM;
+    CR[m] = r; CY[m] = y;
+  }
+  const roll = (.05 + .16 * t) * o;                         // yan kenarlar geriye kıvrılır
+  for (let j = 0, k = 0; j <= PS; j++) {
+    const v = j / PS;
+    for (let i = 0; i <= PS; i++, k++) {
+      const u = i / PS * 2 - 1;
+      const vv = v * (1 - .2 * u * u);                      // yuvarlak üst kenar
+      const f = vv * CM, m0 = Math.min(CM - 1, f | 0), fr = f - m0;
+      let rr = CR[m0] + (CR[m0 + 1] - CR[m0]) * fr, yy = CY[m0] + (CY[m0 + 1] - CY[m0]) * fr;
+      const w = Math.pow(vv, .4) * (1 - .18 * vv * vv);     // tabanda dar, ortada geniş
+      const a = p.phase + u * half * w;
+      const e = Math.max(0, vv - .45) / .55;
+      rr += roll * e * e * u * u; yy -= roll * .35 * e * e * u * u;
+      pos.setXYZ(k, rr * Math.cos(a), yy, rr * Math.sin(a));
+    }
+  }
+  pos.needsUpdate = true; p.geo.computeVertexNormals();
+}
+petals.forEach(shapePetal);
+
+/* ---- Çanak yapraklar, sap ve yapraklar ---- */
+function leafMesh(base, dir, side, len, width, droop, mat) {
+  const S = 20, geo = gridGeo(S, [Math.random() * .4, Math.random() * .4], .55), pos = geo.attributes.position;
+  const up = new THREE.Vector3().crossVectors(dir, side).normalize();
+  for (let j = 0, k = 0; j <= S; j++) {
+    const v = j / S;
+    for (let i = 0; i <= S; i++, k++) {
+      const u = i / S * 2 - 1, wd = width * Math.sin(Math.PI * Math.pow(v, .75)) * u;
+      const p = base.clone().addScaledVector(dir, v * len).addScaledVector(side, wd)
+        .addScaledVector(up, Math.abs(u) * width * .35 - droop * v * v * len);
+      pos.setXYZ(k, p.x, p.y, p.z);
+    }
+  }
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, mat);
+}
+for (let s = 0; s < 6; s++) {                               // çanak yapraklar
+  const a = s / 6 * Math.PI * 2 + .3;
+  const dir = new THREE.Vector3(Math.cos(a), -.55, Math.sin(a)).normalize();
+  const side = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+  rose.add(leafMesh(new THREE.Vector3(0, -.12, 0), dir, side, .55, .09, .05, greenMat));
+}
+const stemCurve = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(0, -.1, 0), new THREE.Vector3(.04, -1, .03), new THREE.Vector3(-.06, -2.2, -.02), new THREE.Vector3(.08, -3.6, .05)]);
+const stem = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 80, .045, 10, false), greenMat);
+stem.geometry.attributes.uv.array.forEach((_, i, a) => { a[i] *= i % 2 ? 1 : 8; });
+rose.add(stem);
+[[.38, 1], [.6, -1]].forEach(([t, sd]) => {
+  const b = stemCurve.getPoint(t), a = sd > 0 ? .4 : 3.4;
+  const dir = new THREE.Vector3(Math.cos(a), .45, Math.sin(a)).normalize();
+  const side = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a));
+  rose.add(leafMesh(b, dir, side, .95, .26, .22, greenMat));
+});
+
+/* ---- Toplam "seni seviyorum" sayısı (yapraklarda gerçekten yazan) ---- */
+const TOTAL = Math.round(RED.n * UVS * UVS * N + GREEN.n * .3 * .55 * 8);
+
+/* ======================= Ekrana uçuşan yazılar ======================= */
+const fx = document.getElementById('fx'), fc = fx.getContext('2d');
+let W = 0, H = 0;
+function resize() {
+  W = innerWidth; H = innerHeight;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H;
+  camera.position.setLength(W < 600 ? 5.6 : 4.6 * Math.max(1, 1.15 * 0.75 / (W / H)));
+  camera.updateProjectionMatrix();
+  const d = Math.min(devicePixelRatio || 1, 2);
+  fx.width = W * d; fx.height = H * d; fc.setTransform(d, 0, 0, d, 0, 0);
+}
+addEventListener('resize', resize); resize();
+const streaks = [];
+function spawnStreak(cx, cy) {
+  const e = Math.random() * 4 | 0, R = Math.random();
+  const x = e === 0 ? -40 : e === 1 ? W + 40 : R * W, y = e === 2 ? -20 : e === 3 ? H + 20 : R * H;
+  streaks.push({x, y, tx: cx + (Math.random() - .5) * 140, ty: cy + (Math.random() - .5) * 140,
+    s: PHR[Math.random() * PHR.length | 0], a: 0, v: .025 + Math.random() * .03, f: 10 + Math.random() * 5});
+}
+
+/* ======================= Zaman çizelgesi ======================= */
+let start = null, done = false;
+const ease = x => { x = Math.min(Math.max(x, 0), 1); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+rose.scale.setScalar(.001);
+const cn = document.getElementById('cn');
+const center = new THREE.Vector3();
+
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (start !== null) {
+    const T = (now - start) / 1000;
+    rose.scale.setScalar(.25 + .75 * ease(T / 2.4));          // gül büyür
+    if (!done) {                                              // yapraklar dıştan içe açılır
+      let all = true;
+      for (const p of petals) {
+        const k = ease((T - .6 - (1 - p.t) * 2.2) / 2.6);
+        const o = p.target * k;
+        if (Math.abs(o - p.open) > 1e-4) { p.open = o; shapePetal(p); }
+        if (k < 1) all = false;
+      }
+      if (all) done = true;
+    }
+    cn.textContent = Math.round(TOTAL * ease(T / 6)).toLocaleString('tr-TR');
+    fc.clearRect(0, 0, W, H);                                 // uçuşan yazılar
+    center.set(0, .2, 0).project(camera);
+    const cx = (center.x * .5 + .5) * W, cy = (-center.y * .5 + .5) * H;
+    if (T < 4) for (let i = 0; i < 9; i++) spawnStreak(cx, cy);
+    for (let i = streaks.length - 1; i >= 0; i--) {
+      const s = streaks[i];
+      s.x += (s.tx - s.x) * s.v; s.y += (s.ty - s.y) * s.v;
+      const d = Math.hypot(s.tx - s.x, s.ty - s.y);
+      s.a = Math.min(1, s.a + .06) * Math.min(1, d / 60);
+      fc.globalAlpha = s.a * .85; fc.fillStyle = '#ff3550';
+      fc.font = `600 ${s.f}px system-ui,"Segoe UI",sans-serif`;
+      fc.fillText(s.s, s.x, s.y);
+      if (d < 4) streaks.splice(i, 1);
+    }
+    fc.globalAlpha = 1;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+
+/* ======================= Kod yazılma efekti ======================= */
+const SRC = 'const seviyorum = [\n' + LOVE.slice(0, 34).map(([d, s]) => `  ["${d}", "${s}"],`).join('\n') +
+  `\n  // … ve ${LOVE.length - 34} dil daha\n];\n\nfor (const [dil, cumle] of seviyorum)\n  gul.yapraklaraYaz(cumle);   // ${TOTAL.toLocaleString('tr-TR')} kez\n\ngul.ac("${MESAJ} ❤");\n`;
+const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+function highlight(src) {
+  return src.split('\n').map(line => {
+    const ci = line.indexOf('//');
+    let code = ci >= 0 ? line.slice(0, ci) : line, com = ci >= 0 ? line.slice(ci) : '';
+    code = code.replace(/("[^"]*"?)|\b(const|for|of)\b|\b([A-Za-z_]\w*)(?=\()|\b(\d+)\b|([^"\w]+|\w+)/g,
+      (m, s, k, f, n) => s ? '<span class="s">' + esc(s) + '</span>' : k ? '<span class="k">' + k + '</span>'
+        : f ? '<span class="f">' + f + '</span>' : n ? '<span class="n">' + n + '</span>' : esc(m));
+    return code + (com ? '<span class="c">' + esc(com) + '</span>' : '');
+  }).join('\n');
+}
+function typeCode(done) {
+  const el = document.getElementById('code'), t0 = performance.now(), dur = 6500;
+  el.classList.add('on');
+  (function step(now) {
+    const n = Math.min(SRC.length, Math.floor(SRC.length * (now - t0) / dur));
+    el.innerHTML = '<div>' + highlight(SRC.slice(0, n)) + '<span class="cur"></span></div>';
+    if (n < SRC.length) requestAnimationFrame(step);
+    else setTimeout(() => { el.classList.remove('on'); done(); }, 700);
+  })(t0);
+}
+
+/* ======================= Arkada çalan şarkı ======================= */
+let yt = null, ytReady = false, ytWant = false;
+window.onYouTubeIframeAPIReady = () => {
+  yt = new YT.Player('yt', {videoId: SARKI, width: 2, height: 2,
+    playerVars: {autoplay: 0, controls: 0, playsinline: 1, loop: 1, playlist: SARKI, rel: 0, disablekb: 1},
+    events: {onReady: () => { ytReady = true; if (ytWant) startMusic(); }}});
+};
+(() => { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
+function startMusic() {
+  ytWant = true; if (!ytReady) return;
+  try { yt.unMute(); yt.setVolume(70); yt.playVideo(); } catch (e) {}
+}
+
+/* ======================= Açılış: her isimle açılır ======================= */
+function unlock() {
+  const pw = document.getElementById('pw'), err = document.getElementById('err'), card = document.getElementById('card');
+  const name = pw.value.trim();
+  if (!name) { err.style.opacity = 1; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); pw.focus(); return; }
+  startMusic();                                   // dokunma anında başlat
+  document.getElementById('sig').textContent = '— ' + name;
+  document.getElementById('lock').classList.add('gone');
+  document.getElementById('msg').textContent = MESAJ;
+  document.getElementById('sub').textContent = ALT;
+  document.getElementById('count').classList.add('on');
+  controls.enabled = true;
+  start = performance.now();
+  typeCode(() => {
+    document.getElementById('footer').classList.add('on');
+    const hint = document.getElementById('hint');
+    setTimeout(() => hint.classList.add('on'), 1200);
+    setTimeout(() => hint.classList.remove('on'), 6500);
+  });
+}
+renderer.domElement.addEventListener('pointerdown', () => document.getElementById('hint').classList.remove('on'));
+document.getElementById('go').onclick = unlock;
+document.getElementById('pw').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+window.__gul = {camera, controls, petals, TOTAL, unlock};
+}
+</script>
+</body>
+</html>
