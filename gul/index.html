@@ -161,7 +161,8 @@ function textTexture(bg, color, fontPx, lineGap, holes, spot) {
   for (let y = lh / 2; y < S; y += lh) {
     let xx = -Math.random() * 160;
     while (xx < S) {
-      const tr = spot && Math.random() < .25;                // her 4 yazıdan biri parlak Türkçe
+      // Türkçe öbekler: ~10 satır üst üste "Seni seviyorum" (yakınlaşınca toplu görünür)
+      const tr = spot && ((Math.floor(y / (lh * 10)) + Math.floor((xx + 9999) / 420)) % 3 === 0);
       const p = tr ? 'Seni seviyorum' : PHR[k++ % PHR.length], b = .55 + .45 * Math.random(), w = x.measureText(p).width;
       if (Math.random() < holes) { xx += w * (.6 + Math.random()); continue; }   // koyu boşluk
       x.fillStyle = tr ? spot : color(b);
