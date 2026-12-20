@@ -162,10 +162,11 @@ function textTexture(bg, color, fontPx, lineGap, holes, spot) {
     let xx = -Math.random() * 160;
     while (xx < S) {
       // Türkçe öbekler: ~10 satır üst üste "Seni seviyorum" (yakınlaşınca toplu görünür)
-      const tr = spot && ((Math.floor(y / (lh * 10)) + Math.floor((xx + 9999) / 420)) % 3 === 0);
+      const tr = spot && ((Math.floor(y / (lh * 10)) + Math.floor((xx + 9999) / 420)) % 2 === 0);
       const p = tr ? 'Seni seviyorum' : PHR[k++ % PHR.length], b = .55 + .45 * Math.random(), w = x.measureText(p).width;
       if (Math.random() < holes) { xx += w * (.6 + Math.random()); continue; }   // koyu boşluk
       x.fillStyle = tr ? spot : color(b);
+      x.font = `${tr ? 800 : 600} ${fontPx}px system-ui,"Segoe UI","Noto Sans",Arial,sans-serif`;
       x.fillText(p, xx, y);
       xx += w + fontPx * .8; n++;
     }
