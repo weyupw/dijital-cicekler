@@ -150,7 +150,7 @@ const fill = new THREE.PointLight(0xff5060, .6, 10); fill.position.set(0, -2, 3)
 
 /* ---- Yazı dokusu: satır satır "seni seviyorum" ---- */
 const ANISO = renderer.capabilities.getMaxAnisotropy();
-function textTexture(bg, color, fontPx, lineGap, holes, spot) {
+function textTexture(bg, color, fontPx, lineGap, holes, spot, only) {
   const S = 2048, c = document.createElement('canvas'); c.width = c.height = S;
   const x = c.getContext('2d');
   x.fillStyle = bg; x.fillRect(0, 0, S, S);
@@ -163,7 +163,7 @@ function textTexture(bg, color, fontPx, lineGap, holes, spot) {
     while (xx < S) {
       // Türkçe öbekler: ~10 satır üst üste "Seni seviyorum" (yakınlaşınca toplu görünür)
       const tr = spot && ((Math.floor(y / (lh * 10)) + Math.floor((xx + 9999) / 420)) % 2 === 0);
-      const p = tr ? 'Seni seviyorum' : PHR[k++ % PHR.length], b = .55 + .45 * Math.random(), w = x.measureText(p).width;
+      const p = only || (tr ? 'Seni seviyorum' : PHR[k++ % PHR.length]), b = .55 + .45 * Math.random(), w = x.measureText(p).width;
       if (Math.random() < holes) { xx += w * (.6 + Math.random()); continue; }   // koyu boşluk
       x.fillStyle = tr ? spot : color(b);
       x.font = `${tr ? 800 : 600} ${fontPx}px system-ui,"Segoe UI","Noto Sans",Arial,sans-serif`;
@@ -320,18 +320,27 @@ addPart(stem, .25);
 const T_FORM = 3.3, T_BLOOM = 4.4, BLOOM_D = 2.4, T_OPEN = T_BLOOM + BLOOM_D + 1.1;
 const TZ = T_OPEN + .3, Z_IN = 1.6, Z_HOLD = 2.6, Z_OUT = 1.6, T_END = TZ + Z_IN + Z_HOLD + Z_OUT;
 const thetaAt = T => .15 * T + .9 * Math.min(1, T / T_END);
-let focus = null, UPSIGN = 1;
+let focus = null, UPSIGN = 1, ZDIST = .75;
 {
   const th = thetaAt(TZ), cx = Math.sin(th), cz = Math.cos(th);
   let best = null, bd = -2;
-  for (const p of petals) if (p.t > .5 && p.t < .68) {         // gülün üst kısmındaki bir yaprak
+  for (const p of petals) if (p.t > .9) {                      // en dış halkadan, kameraya bakan yaprak
     const d = Math.cos(p.phase) * cx + Math.sin(p.phase) * cz;
     if (d > bd) { bd = d; best = p; }
   }
   best.phase = Math.atan2(cz, cx);                     // tam kameraya baksın
   best.target = .22 + .78 * Math.pow(best.t, 1.1);     // düzgün açık
+  // bu yaprakta yalnızca "Seni seviyorum" yazar (yakınlaşınca sadece o görünsün)
+  const TRK = textTexture(PEMBE ? '#3a0d26' : '#2a0308', () => PEMBE ? '#ff8fc4' : '#ff5468', 14, 1.15, .02, null, 'Seni seviyorum');
+  for (const p of petals) {                            // odak yaprağı ve kameraya bakan komşuları
+    const da = Math.abs(Math.atan2(Math.sin(p.phase - best.phase), Math.cos(p.phase - best.phase)));
+    if (p === best || (p.t > .6 && da < 1.1)) {
+      const mt = p.mesh.material; mt.map = TRK.t; mt.emissiveMap = TRK.t; mt.needsUpdate = true;
+    }
+  }
   focus = best;
 }
+const ray = new THREE.Raycaster();
 
 /* ---- Toplam "seni seviyorum" sayısı (yapraklarda gerçekten yazan) ---- */
 const TOTAL = Math.round(RED.n * UVS * UVS * N + GREEN.n * .3 * .55 * 8);
@@ -388,13 +397,13 @@ function loop(now) {
       const z = T < TZ ? 0 : T < TZ + Z_IN ? ease((T - TZ) / Z_IN) : T < TZ + Z_IN + Z_HOLD ? 1
               : ease(1 - (T - TZ - Z_IN - Z_HOLD) / Z_OUT);
       if (z > 0) {
-        if (!focus.pt) {                                       // yaprağın ortasındaki nokta ve yüzey yönü
-          const k = Math.round(PS * .62) * (PS + 1) + PS / 2;
+        if (!focus.pt) {
+          // en dış yaprağın dış yüzü: dışarıdan bakılır, önüne başka yaprak giremez
+          const k = Math.round(PS * .7) * (PS + 1) + PS / 2;
           focus.pt = new THREE.Vector3().fromBufferAttribute(focus.geo.attributes.position, k);
-          focus.nm = new THREE.Vector3().fromBufferAttribute(focus.geo.attributes.normal, k);
-          if (focus.nm.dot(camera.position.clone().sub(focus.pt)) < 0) focus.nm.negate();
+          focus.dir = new THREE.Vector3(-Math.cos(focus.phase), .25, -Math.sin(focus.phase)).normalize();
         }
-        const near = focus.pt.clone().addScaledVector(focus.nm, .95).add(new THREE.Vector3(0, .45, 0));
+        const near = focus.pt.clone().addScaledVector(focus.dir, -ZDIST);
         camera.position.lerp(near, z);
         // yazılar ekranda düz okunsun: kamerayı yaprağın enine göre çevir
         const tg = new THREE.Vector3(-Math.sin(focus.phase), 0, Math.cos(focus.phase)).multiplyScalar(UPSIGN);
