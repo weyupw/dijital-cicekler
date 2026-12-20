@@ -6,7 +6,6 @@
 <title>Sana bir şey var 💐</title>
 <script>
 /* ================= BURAYI DÜZENLE ================= */
-const SIFRE = "Eyüp";                              // Şifre: senin adın (karşı taraf bunu girecek)
 const MESAJ = "Seni seviyorum";                    // Ana mesaj
 const ALT   = "Bu gül, sadece senin için açtı.";   // Küçük alt yazı
 /* ================================================== */
@@ -55,6 +54,7 @@ const ALT   = "Bu gül, sadece senin için açtı.";   // Küçük alt yazı
   #msg{font-size:clamp(28px,5vw,52px);font-weight:300;letter-spacing:6px;text-transform:uppercase;color:#fff;
     text-shadow:0 0 24px rgba(255,77,109,.8)}
   #sub{margin-top:8px;font-style:italic;font-size:clamp(16px,2.4vw,22px);opacity:.75}
+  #sig{margin-top:10px;font-style:italic;font-size:clamp(18px,2.8vw,26px);color:#fff;opacity:.9;text-shadow:0 0 14px rgba(255,77,109,.6)}
   .line{width:120px;height:1px;margin:14px auto;background:linear-gradient(90deg,transparent,var(--rose),transparent)}
   #hint{position:fixed;left:50%;top:46%;transform:translate(-50%,-50%);z-index:4;pointer-events:none;padding:10px 18px;
     border-radius:30px;background:rgba(0,0,0,.5);border:1px solid rgba(255,214,222,.25);font-size:16px;
@@ -66,7 +66,7 @@ const ALT   = "Bu gül, sadece senin için açtı.";   // Küçük alt yazı
 <canvas id="c"></canvas>
 <pre id="code"></pre>
 <div id="hint">☝️ Parmağınla çevir · iki parmakla yakınlaştır, yazıları oku</div>
-<div id="footer"><div class="line"></div><div id="msg"></div><div id="sub"></div></div>
+<div id="footer"><div class="line"></div><div id="msg"></div><div id="sub"></div><div id="sig"></div></div>
 
 <div id="lock">
   <div class="card" id="card">
@@ -75,7 +75,7 @@ const ALT   = "Bu gül, sadece senin için açtı.";   // Küçük alt yazı
     <p>Açmak için gönderenin adını yaz</p>
     <input id="pw" placeholder="Gönderenin adı" maxlength="40" autocomplete="off" autofocus>
     <button class="btn" id="go">Mesajı aç</button>
-    <div id="err">Bu isim değil 💔 Tekrar dene</div>
+    <div id="err">Önce gönderenin adını yaz 🌹</div>
   </div>
 </div>
 
@@ -482,12 +482,14 @@ function typeCode(done) {
 }
 
 /* ======================= Kilit ======================= */
-const normTR = s => s.trim().toLocaleLowerCase('tr-TR');
+// Şifre yok: yazılan isim, mesajın altına imza olarak çıkar
 function unlock() {
   const pw = document.getElementById('pw'), err = document.getElementById('err'), card = document.getElementById('card');
-  if (normTR(pw.value) !== normTR(SIFRE)) {
-    err.style.opacity = 1; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); pw.select(); return;
+  const name = pw.value.trim();
+  if (!name) {
+    err.style.opacity = 1; card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); pw.focus(); return;
   }
+  document.getElementById('sig').textContent = '— ' + name;
   document.getElementById('lock').classList.add('gone');
   document.getElementById('msg').textContent = MESAJ;
   document.getElementById('sub').textContent = ALT;
